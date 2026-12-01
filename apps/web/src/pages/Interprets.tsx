@@ -8,6 +8,7 @@ import { perfilApi } from "../adapters/api/PerfilApi";
 import BotoEnrere from "../components/BotoEnrere";
 import Capcalera from "../components/Capcalera";
 import Cercador from "../components/Cercador";
+import IconaPersona from "../components/IconaPersona";
 import { useEntitat } from "../context/EntitatContext";
 import { coincideix } from "../lib/cerca";
 import "./Interprets.css";
@@ -99,7 +100,7 @@ export default function Interprets() {
             {visibles.map((p) => (
               <li key={p.id}>
                 <Link className="interprets__perfil" to={`${base}/perfils/${p.id}`}>
-                  <IconaPersona />
+                  <IconaPersona className="interprets__icona" />
                   <span className="interprets__nom">{p.nom}</span>
                 </Link>
               </li>
@@ -121,12 +122,3 @@ export default function Interprets() {
   );
 }
 
-// Silueta d'una persona, plena
-function IconaPersona() {
-  return (
-    <svg className="interprets__icona" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-      <circle cx="20" cy="11" r="8.5" fill="currentColor" />
-      <path d="M5 38 V33 a10 10 0 0 1 10 -10 H25 a10 10 0 0 1 10 10 V38 Z" fill="currentColor" />
-    </svg>
-  );
-}

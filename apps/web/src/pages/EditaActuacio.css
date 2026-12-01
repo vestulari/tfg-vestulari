@@ -1,0 +1,69 @@
+/* Estils del formulari d'una actuació (la resta la comparteix amb el formulari d'un espectacle) */
+
+.edita-actuacio__copia { text-align: center; }
+
+/* El botó de les persones a l'esquerra i la data a la dreta */
+.edita-actuacio__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.edita-actuacio__persones {
+  padding: 0.5rem 1.3rem;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #111;
+  text-decoration: none;
+}
+
+.edita-actuacio__persones:hover { filter: brightness(1.04); }
+.edita-actuacio__persones:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.edita-actuacio__data { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; }
+
+.edita-actuacio__titol-escenes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.edita-actuacio__afegeix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.3rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #111;
+  font: inherit;
+  cursor: pointer;
+}
+
+.edita-actuacio__afegeix span { font-size: 1.4rem; font-weight: 800; line-height: 1; }
+.edita-actuacio__afegeix:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.edita-actuacio__escenes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edita-actuacio__escena {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem 0.5rem 2rem;
+  border-radius: 999px;
+  background: #f8fafc;
+}
+
+.edita-actuacio__nom-escena { flex: 1; overflow-wrap: anywhere; }
+.edita-actuacio__actuen { flex: none; color: #3d3a36; }

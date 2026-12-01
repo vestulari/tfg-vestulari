@@ -1,6 +1,7 @@
 // Regles de validació compartides entre el frontend i l'API.
 import { ATRIBUTS_BASICS, GENERES, IMATGE_TIPUS, TIPUS_ATRIBUT_PECA } from './constants'
 import type {
+  ActuacioDadesDto,
   AtributDto,
   EscenaDto,
   EspectacleDadesDto,
@@ -681,5 +682,74 @@ export function validaEspectacle(cos: unknown, existents: EscenaDto[]): Resultat
   return {
     ok: true,
     dades: { nom, descripcio: descripcio.trim(), anyEstrena, mesEstrena: mes, diaEstrena: dia, escenes },
+  }
+}
+
+// ---------- Actuacions ----------
+export const ACTUACIO_NOM_MAX = 80
+
+export const errorNomActuacio = (nom: string) =>
+  errorNomText(nom, "El nom de l'actuació és obligatori.", "El nom de l'actuació", ACTUACIO_NOM_MAX)
+
+// Passa dia, mes i any a una data AAAA-MM-DD. Retorna null si no és una data que existeixi.
+export function dataAAAAMMDD(dia: number | null, mes: number | null, any: number | null): string | null {
+  if (dia === null || mes === null || any === null) return null
+  if (![dia, mes, any].every(Number.isInteger) || any < ANY_MIN || any > 9999 || mes < 1 || mes > 12) return null
+  if (dia < 1 || dia > new Date(Date.UTC(any, mes, 0)).getUTCDate()) return null
+  return `${any}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
+}
+
+// El primer dia que pot ser l'estrena d'un espectacle (si no se'n sap el dia o el mes, el primer possible)
+export function primerDiaEstrena(any: number, mes: number | null, dia: number | null): string {
+  return `${any}-${String(mes ?? 1).padStart(2, '0')}-${String(dia ?? 1).padStart(2, '0')}`
+}
+
+// La data d'una actuació és obligatòria i sencera, i no pot ser abans de l'estrena de l'espectacle.
+// desDe és el primer dia de l'estrena (AAAA-MM-DD).
+export function errorDataActuacio(dia: number | null, mes: number | null, any: number | null, desDe: string): string | null {
+  if (dia === null || mes === null || any === null) return 'És obligatori tenir una data.'
+  const data = dataAAAAMMDD(dia, mes, any)
+  if (data === null) return 'Aquesta data no és vàlida.'
+  if (data < desDe) return "No es pot fer una actuació abans de l'estrena."
+  return null
+}
+
+// Comprova el cos d'un POST o PUT d'una actuació. Les escenes han de ser de l'espectacle (escenes), i les
+// persones, intèrprets de l'entitat (interprets). desDe és el primer dia de l'estrena de l'espectacle.
+export function validaActuacio(
+  cos: unknown,
+  escenes: number[],
+  interprets: number[],
+  desDe: string
+): Resultat<ActuacioDadesDto> {
+  if (!esObjecte(cos) || !Array.isArray(cos.escenes) || !Array.isArray(cos.persones)) {
+    return invalid('Dades no vàlides.')
+  }
+  const { nom, data } = cos
+  const copiaDe = enterOpcional(cos.copiaDe)
+  if (typeof nom !== 'string') return invalid("Falta el nom de l'actuació.")
+  if (copiaDe === undefined) return invalid('Dades no vàlides.')
+
+  // La data arriba com a AAAA-MM-DD
+  const parts = typeof data === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(data) : null
+  const [dia, mes, any] = parts ? [Number(parts[3]), Number(parts[2]), Number(parts[1])] : [null, null, null]
+
+  const ids = (llista: unknown[], valids: number[]) =>
+    llista.every((x) => typeof x === 'number' && valids.includes(x)) && new Set(llista).size === llista.length
+  if (!ids(cos.escenes, escenes)) return invalid("Alguna escena no és d'aquest espectacle.")
+  if (!ids(cos.persones, interprets)) return invalid("Alguna persona no és un intèrpret de l'entitat.")
+
+  const error = errorNomActuacio(nom) ?? errorDataActuacio(dia, mes, any, desDe)
+  if (error) return invalid(error)
+
+  return {
+    ok: true,
+    dades: {
+      nom,
+      data: dataAAAAMMDD(dia, mes, any) as string,
+      escenes: cos.escenes as number[],
+      persones: cos.persones as number[],
+      copiaDe,
+    },
   }
 }

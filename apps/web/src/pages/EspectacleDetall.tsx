@@ -9,6 +9,7 @@ import { espectacleApi } from "../adapters/api/EspectacleApi";
 import BotoEnrere from "../components/BotoEnrere";
 import Capcalera from "../components/Capcalera";
 import Confirmacio from "../components/Confirmacio";
+import DialegTria from "../components/DialegTria";
 import { useEntitat } from "../context/EntitatContext";
 import { dataCurta, textEstrena } from "../lib/dates";
 import { useDadaPassada } from "../lib/navegacio";
@@ -40,6 +41,27 @@ export default function EspectacleDetall() {
   const [enviant, setEnviant] = useState(false);
   const [errorAccio, setErrorAccio] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  // El menú de "Nova actuació" (crear de zero o a partir d'una que ja existeix)
+  const [menuNova, setMenuNova] = useState(false);
+  const [triantCopia, setTriantCopia] = useState(false);
+  const novaRef = useRef<HTMLDivElement>(null);
+
+  // El menú de "Nova actuació" es tanca en clicar fora o amb Escape
+  useEffect(() => {
+    if (!menuNova) return;
+    const fora = (ev: MouseEvent) => {
+      if (!novaRef.current?.contains(ev.target as Node)) setMenuNova(false);
+    };
+    const escape = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setMenuNova(false);
+    };
+    document.addEventListener("mousedown", fora);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("mousedown", fora);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [menuNova]);
 
   // Demana l'espectacle, si no l'ha passat la pantalla anterior
   useEffect(() => {
@@ -192,19 +214,44 @@ export default function EspectacleDetall() {
                 ) : (
                   <ul className="espectacle__llista">
                     {e.actuacions.map((a) => (
-                      <li key={a.id} className="espectacle__element">
-                        <span>{a.nom}</span>
-                        {a.data && <span className="espectacle__data">{dataCurta(a.data)}</span>}
+                      <li key={a.id}>
+                        <Link className="espectacle__element espectacle__element--enllac" to={`${base}/${id}/actuacions/${a.id}`}>
+                          <span>{a.nom}</span>
+                          <span className="espectacle__data">{dataCurta(a.data)}</span>
+                        </Link>
                       </li>
                     ))}
                   </ul>
                 )}
                 {esAdmin && (
-                  <div className="espectacle__accions">
-                    <button type="button" className="espectacle__boto" disabled title="Properament">
+                  <div className="espectacle__accions" ref={novaRef}>
+                    {menuNova && (
+                      <div className="espectacle__nova" role="menu">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={e.actuacions.length === 0}
+                          onClick={() => {
+                            setMenuNova(false);
+                            setTriantCopia(true);
+                          }}
+                        >
+                          Crear a partir d'una actuació existent
+                        </button>
+                        <button type="button" role="menuitem" onClick={() => navega(`${base}/${id}/actuacions/nova`)}>
+                          Crear de zero
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="espectacle__boto"
+                      aria-haspopup="menu"
+                      aria-expanded={menuNova}
+                      onClick={() => setMenuNova((o) => !o)}
+                    >
                       <span className="espectacle__mes" aria-hidden="true">+</span>
                       Nova actuació
-                      <span className="espectacle__properament">Properament</span>
                     </button>
                   </div>
                 )}
@@ -223,6 +270,16 @@ export default function EspectacleDetall() {
           </>
         )}
       </main>
+
+      <DialegTria
+        obert={triantCopia}
+        titol="A partir de quina actuació?"
+        missatge="Es copiarà tot menys la data (escenes, persones, posicions i vestuari), però no es desarà res fins que no guardis."
+        opcions={(e?.actuacions ?? []).map((a) => ({ valor: a.id, etiqueta: a.nom, detall: dataCurta(a.data) }))}
+        textBuit="Aquest espectacle encara no té cap actuació."
+        onTria={([de]) => navega(`${base}/${id}/actuacions/nova?de=${de}`)}
+        onCancela={() => setTriantCopia(false)}
+      />
 
       <Confirmacio
         obert={eliminant}
