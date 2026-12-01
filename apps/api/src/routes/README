@@ -18,6 +18,10 @@ Cada fitxer és un router de Hono, i tots es munten a index.ts:
   (enviar una invitació a un correu), cancel·lar la invitació o descompartir-los. Tot això només els
   administradors. El detall d'un perfil el poden veure els administradors, i cadascú el seu ("El meu perfil").
   Totes les accions retornen el perfil ja actualitzat, perquè el frontend no l'hagi de tornar a demanar.
+- actuacions.ts: penja d'espectacles.ts, a /entitats/:id/espectacles/:espectacleId/actuacions. Veure, crear, desar i
+  eliminar actuacions, amb les escenes i les persones (només intèrprets) tot d'un cop. La data ha de ser sencera i no
+  pot ser abans de l'estrena. Treure una escena n'esborra les posicions i el vestuari, i treure una persona la treu de
+  totes les escenes. En crear-ne una a partir d'una altra del mateix espectacle (copiaDe), se'n copia l'escenari.
 - espectacles.ts: penja d'entitats.ts, a /entitats/:id/espectacles. Llistar, veure, crear, desar i eliminar
   espectacles. Les escenes es desen amb l'espectacle (una sola crida): les que tenen id canvien de nom i d'ordre,
   les noves es creen i les que falten s'esborren (amb el que tenien a les actuacions, en cascada). El detall porta

@@ -8,8 +8,12 @@ import type { Env } from '../types'
 import { nomesAdmin } from '../middleware/entitat'
 import { llegeixCos, llegeixId } from '../lib/params'
 import * as espectacleRepo from '../repositories/espectacleRepository'
+import { actuacions } from './actuacions'
 
 export const espectacles = new Hono<Env>()
+
+// Les actuacions de cada espectacle
+espectacles.route('/:espectacleId/actuacions', actuacions)
 
 const NO_TROBAT = 'Aquest espectacle no existeix.'
 

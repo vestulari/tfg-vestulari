@@ -193,3 +193,43 @@
   .espectacle__llista { padding-left: 0; }
   .espectacle__element { padding: 0.8rem 1.4rem; border-radius: 1.4rem; }
 }
+
+/* Les actuacions de la llista porten al seu detall */
+.espectacle__element--enllac { color: #111; text-decoration: none; }
+.espectacle__element--enllac:hover { background: #e3ebf4; }
+.espectacle__element--enllac:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* El menú de "Nova actuació" s'obre damunt del botó */
+.espectacle__accions { position: relative; }
+
+.espectacle__nova {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: 21rem;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  background: var(--yellow);
+  box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.25);
+  transform: translateX(-50%);
+}
+
+.espectacle__nova > button {
+  padding: 0.9rem 1.2rem;
+  border: 0;
+  border-bottom: 1px solid #111;
+  background: none;
+  color: #111;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.espectacle__nova > button:last-child { border-bottom: 0; }
+.espectacle__nova > button:hover:not(:disabled) { background: #f4cf3c; }
+.espectacle__nova > button:disabled { color: #6b6f75; cursor: not-allowed; }
+.espectacle__nova > button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }

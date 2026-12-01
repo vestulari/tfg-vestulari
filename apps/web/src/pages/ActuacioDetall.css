@@ -1,0 +1,44 @@
+/* Estils del detall d'una actuació (la resta la comparteix amb el detall d'un espectacle) */
+
+/* El botó de les persones a l'esquerra i la data a la dreta */
+.actuacio__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 0 1rem;
+}
+
+.actuacio__persones {
+  padding: 0.5rem 1.3rem;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #111;
+  text-decoration: none;
+}
+
+.actuacio__persones:hover { filter: brightness(1.04); }
+.actuacio__persones:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.actuacio__data { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; font-size: 1.1rem; }
+.actuacio__dates { display: flex; gap: 0.6rem; }
+
+.actuacio__part {
+  min-width: 5rem;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: #f8fafc;
+  text-align: center;
+}
+
+.actuacio__part--any { min-width: 7rem; }
+
+.actuacio__escenes { display: flex; flex-direction: column; gap: 0.8rem; }
+.actuacio__subtitol { margin: 0 0 0 2rem; font-size: 1.1rem; font-weight: 400; }
+
+@media (max-width: 800px) {
+  .actuacio__fila { padding: 0; }
+  .actuacio__part { min-width: 3.5rem; }
+  .actuacio__subtitol { margin-left: 0; }
+}

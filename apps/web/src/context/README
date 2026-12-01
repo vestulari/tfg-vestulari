@@ -10,5 +10,8 @@ Estat que comparteixen diverses pantalles
   que una pantalla els necessita (usePlantilla, useTipusPeca i useColors). Quan un administrador en desa un, la
   pantalla hi posa la resposta de l'API amb useActualitzaCatalegs(), i no cal tornar-lo a demanar.
   Si un altre administrador els canvia des d'un altre dispositiu, no es veu fins que es torna a entrar a l'entitat.
+- EsborranyActuacioContext.tsx: l'esborrany d'una actuació mentre es crea o s'edita. EsborranyActuacioLayout és la
+  ruta pare del formulari i de la pantalla de persones: carrega l'espectacle i l'actuació (o la que es copia) un sol
+  cop, i l'esborrany es conserva mentre es va d'una pantalla a l'altra. No es desa res fins a Guardar.
 
 La sessió i l'usuari no són aquí, són a la carpeta auth.

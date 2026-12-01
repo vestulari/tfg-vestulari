@@ -2,7 +2,7 @@ Components visuals de React reutilitzables
 
 - Capcalera: el títol de la pantalla i el menú de l'usuari. Els enllaços del menú recorden d'on venim
   (per tornar-hi amb la fletxa), i amb bloquejat el menú no s'obre (ho fem servir mentre es crea una entitat)
-- BotoEnrere: la fletxa per tornar enrere
+- BotoEnrere: la fletxa per tornar enrere (a una ruta, o amb onClick, dins de la mateixa pantalla)
 - Desplegable: el nostre desplegable (el fem servir en lloc del select del navegador). Amb disabled es veu
   el valor però no es pot canviar. Si una opció porta color, es mostra una rodona d'aquell color
 - EntitatImatge: la imatge d'una entitat. Si no en té, o la URL temporal ha caducat, mostra la inicial del nom
@@ -14,7 +14,8 @@ Components visuals de React reutilitzables
 - EntitatForm: el formulari de les dades d'una entitat (imatge, nom, data i descripció), per crear-la o editar-la.
   La imatge triada la comprimeix (lib/imatges.ts), però només en diu el canvi (una de nova, treure-la o res):
   la puja la pantalla que el fa servir
-- Confirmacio: la finestra per confirmar una acció abans de fer-la (amb el botó vermell si no es pot desfer)
+- Confirmacio: la finestra per confirmar una acció abans de fer-la (amb el botó vermell si no es pot desfer), o
+  per avisar d'alguna cosa amb només el botó d'acceptar (nomesAvis)
 - PlantillaPerfilForm: el formulari de la plantilla de perfil, per crear-la o editar-la. Els atributs que ja
   estan guardats (els que tenen id) no poden canviar de tipus, i abans de treure'ls es demana confirmació
 - Cercador: la barra de cerca amb la lupa (la fan servir les invitacions, els intèrprets i el vestuari)
@@ -23,6 +24,9 @@ Components visuals de React reutilitzables
 - RutaAdmin: ruta pare de les pantalles d'una entitat que només poden veure els administradors
 - TipusPecaForm: el formulari d'un tipus de peça (el nom i els atributs, que poden ser Text, Número o Color).
   Funciona com PlantillaPerfilForm i en reaprofita els estils de les files
+- DialegTria: la finestra per triar elements d'una llista (un, clicant-lo, o uns quants, amb caselles). La fan servir
+  les actuacions per afegir escenes i per triar de quina actuació se'n copia una de nova.
+- IconaPersona: la silueta d'una persona de les llistes de perfils
 - LlistaEscenes: la llista editable de les escenes d'un espectacle. S'ordenen arrossegant la icona ≡ (ratolí o dit)
   o amb les fletxes del teclat; treure una escena guardada demana confirmació, però no s'esborra fins a Guardar.
 - PecaForm: el formulari d'una peça de roba (nom, tipus, valors dels atributs del tipus, descripció i foto).

@@ -49,6 +49,14 @@ Cada pantalla té la seva ruta, i les rutes estan definides a index.tsx:
   eliminar l'espectacle (administradors).
 - EditaEspectacle (/entitat/:id/espectacles/nou i .../:espectacleId/editar, només administradors): el nom, la
   data d'estrena (només l'any és obligatori i pot ser futura), la descripció i les escenes (LlistaEscenes).
+- ActuacioDetall (/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId): el nom, la data, el botó de les
+  persones que actuen i les escenes amb quantes persones hi ha a l'escenari. Al menú ⋯, editar o eliminar (admins).
+- EditaActuacio (.../actuacions/nova, amb ?de=id per copiar-ne una, i .../:actuacioId/editar, només admins): el nom,
+  la data, les persones i les escenes. Treballa sobre l'esborrany d'EsborranyActuacioContext i ho desa tot a Guardar.
+- PersonesActuacio (.../persones): les persones que actuen. Des del detall només es miren; dins de l'esborrany s'hi
+  poden afegir intèrprets (amb una vista com la d'Intèrprets, sense el toggle: cercador i quadrats; els que ja
+  actuen surten en gris clar) i treure'n (seleccionant-los; en confirmar-ho ja es treuen, sense Guardar). Guardar torna al
+  formulari amb les persones afegides.
 - TipusPecaDetall (/entitat/:id/vestuari/tipus/:tipusId): el tipus de peça amb els seus atributs, només per mirar.
   Els administradors el poden editar o eliminar (si no hi ha cap peça d'aquest tipus).
 - EditaTipusPeca (/entitat/:id/vestuari/tipus/nou i .../:tipusId/editar): crear (?de=id per copiar-ne un) o

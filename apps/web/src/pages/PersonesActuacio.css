@@ -1,0 +1,93 @@
+/* Estils de la pantalla de persones que actuen */
+
+.persones-actuacio { display: flex; flex-direction: column; gap: 1.5rem; }
+
+.persones-actuacio__titol {
+  grid-column: 2;
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-weight: 400;
+  text-align: center;
+}
+
+.persones-actuacio__accions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+.persones-actuacio__boto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.3rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #111;
+  font: inherit;
+  cursor: pointer;
+}
+
+.persones-actuacio__boto span { font-size: 1.4rem; font-weight: 800; line-height: 1; }
+.persones-actuacio__boto:disabled { opacity: 0.6; cursor: not-allowed; }
+.persones-actuacio__boto:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.persones-actuacio__boto--perill { background: #d0405a; font-weight: 700; }
+
+.persones-actuacio__buit { margin: 0; color: #3d3a36; }
+
+.persones-actuacio__graella {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  margin: 0;
+  padding: 0 0 0 2rem;
+  list-style: none;
+}
+
+.persones-actuacio__persona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 7.5rem;
+  padding: 0.7rem 0.8rem 1rem;
+  border: 3px solid transparent;
+  border-radius: 1.8rem;
+  background: #fff;
+  color: #111;
+  font: inherit;
+}
+
+button.persones-actuacio__persona { cursor: pointer; }
+button.persones-actuacio__persona:hover { background: #eef3f9; }
+button.persones-actuacio__persona:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.persones-actuacio__persona[aria-pressed="true"] { border-color: #d0405a; background: #fde7ea; }
+
+.persones-actuacio__icona { width: 4.5rem; height: auto; color: #000; }
+
+.persones-actuacio__nom {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La pantalla d'afegir persones fa servir els estils d'Intèrprets; aquí només hi ha el que canvia */
+.persones-actuacio__tria { border: 3px solid transparent; font: inherit; cursor: pointer; }
+.persones-actuacio__tria[aria-pressed="true"] { border-color: var(--blue); background: #dcebfa; }
+
+/* Els que ja actuen: gris molt clar i no es poden triar */
+.persones-actuacio__tria--dins,
+.persones-actuacio__tria--dins:hover { background: #f7f8fa; color: #b5bac1; cursor: not-allowed; }
+.persones-actuacio__tria--dins .interprets__icona { color: #d3d7dc; }
+
+.persones-actuacio__afegeix { border: 0; font: inherit; font-size: 1.4rem; cursor: pointer; }
+.persones-actuacio__afegeix:disabled { opacity: 0.6; cursor: not-allowed; filter: none; }
+
+@media (max-width: 800px) {
+  .persones-actuacio__accions { justify-content: flex-start; }
+  .persones-actuacio__graella { gap: 1rem; padding: 0; justify-content: center; }
+}
