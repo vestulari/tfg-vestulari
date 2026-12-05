@@ -5,6 +5,8 @@
   align-items: center;
   gap: 1rem;
   width: min(27rem, 100%);
+  /* Que es pugui encongir al costat de la fletxa en pantalles estretes */
+  min-width: 0;
   padding: 0.55rem 1.25rem;
   border-radius: 999px;
   background: #f1f5fa;

@@ -42,3 +42,9 @@
   .actuacio__part { min-width: 3.5rem; }
   .actuacio__subtitol { margin-left: 0; }
 }
+
+/* Pantalles petites: a cada escena, el nom a dalt i les persones que hi actuen a sota */
+@media (max-width: 600px) {
+  .actuacio__escenes .espectacle__element { flex-direction: column; gap: 0.2rem; overflow-wrap: break-word; }
+  .actuacio__escenes .espectacle__data { font-size: 0.9rem; }
+}

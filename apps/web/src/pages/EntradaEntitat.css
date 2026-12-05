@@ -54,22 +54,23 @@
   text-transform: uppercase;
 }
 
-/* Configuració i Sortir, l'un al costat de l'altre */
+/* Configuració i Canviar d'entitat, l'un al costat de l'altre i de la mateixa amplada */
 .entitat__peu {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 28rem));
   justify-content: space-between;
   gap: 2rem;
-  flex-wrap: wrap;
   padding: 0 0.5rem;
 }
 
+/* La icona sempre al costat del text (mai a sobre) */
 .entitat__boto {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   column-gap: 1.2rem;
-  flex: 0 1 28rem;
+  min-width: 0;
   min-height: 5.4rem;
   padding: 0.5rem 2rem;
   border: 0;
@@ -85,7 +86,8 @@
 .entitat__boto--sortir { background: #db97a0; }
 .entitat__boto--sortir:hover { background: #d3848f; }
 
-.entitat__icona-petita { display: grid; width: 3.6rem; }
+.entitat__icona-petita { display: grid; flex: none; width: 3.6rem; }
+.entitat__boto .entitat__text { min-width: 0; text-align: center; }
 .entitat__icona-petita svg { width: 100%; height: auto; }
 
 .entitat__seccio:focus-visible,
@@ -111,7 +113,22 @@
 
 .entitat__boto .entitat__properament { flex-basis: 100%; text-align: center; }
 
-/* Pantalles estretes: tot més petit i els botons de baix un sota l'altre */
+/* Pantalles mitjanes: el text dels botons més petit, perquè hi càpiga al costat de la icona */
+@media (max-width: 1150px) {
+  .entitat__text { font-size: 1.7rem; }
+  .entitat__boto .entitat__text { font-size: 1.4rem; }
+  .entitat__peu { gap: 1.25rem; }
+  .entitat__boto { flex-wrap: nowrap; padding: 0.5rem 1.2rem; column-gap: 0.9rem; }
+  .entitat__icona-petita { width: 2.8rem; }
+}
+
+/* Per sota de 820 px, Configuració i Canviar d'entitat ja no hi caben l'un al costat de l'altre */
+@media (max-width: 820px) {
+  .entitat__peu { grid-template-columns: minmax(0, 1fr); }
+  .entitat__boto .entitat__text { font-size: 1.7rem; }
+}
+
+/* Pantalles estretes: tot més petit */
 @media (max-width: 700px) {
   .entitat { padding: 1rem 1rem 2rem; }
   .entitat__contingut { padding-top: 2rem; }
@@ -119,9 +136,18 @@
   .entitat__seccio { min-height: 4.4rem; padding: 0.5rem 4.5rem; }
   .entitat__icona { left: 1.2rem; width: 3.2rem; }
   .entitat__text { font-size: 1.35rem; }
-  .entitat__peu { flex-direction: column; padding: 0; gap: 1.25rem; }
-  .entitat__boto { flex: none; min-height: 4.4rem; }
+  .entitat__peu { padding: 0; gap: 1.25rem; }
+  .entitat__boto { min-height: 4.4rem; }
+  .entitat__boto .entitat__text { font-size: 1.35rem; }
   .entitat__icona-petita { width: 2.4rem; }
+}
+
+/* Pantalles molt estretes: menys marge perquè el text no toqui la icona */
+@media (max-width: 400px) {
+  .entitat__seccio { padding: 0.5rem 1rem 0.5rem 4.5rem; }
+  .entitat__icona { left: 1rem; width: 2.8rem; }
+  .entitat__text,
+  .entitat__boto .entitat__text { font-size: 1.2rem; }
 }
 
 /* Els botons que ja tenen pantalla són enllaços */

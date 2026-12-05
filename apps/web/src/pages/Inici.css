@@ -87,7 +87,30 @@
 .inici__crea:hover { filter: brightness(1.05); }
 .inici__crea:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
+/* Pantalles petites: graella que s'omple segons l'amplada (dues columnes en un mòbil), i de cada
+   entitat només la imatge amb el contorn.
+   El nom no es veu, però continua a l'enllaç perquè el llegeixin els lectors de pantalla. */
 @media (max-width: 600px) {
   .inici { padding: 1rem 1rem 0; }
-  .entitat-card { width: calc(50% - 0.75rem); }
+  .inici__contingut { padding: 1.5rem 0; }
+  .inici__entitats { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1rem; }
+  .entitat-card {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #c9c9c9;
+    border-radius: 1.6rem;
+    aspect-ratio: 1;
+  }
+  .entitat-card__imatge { width: 100%; height: 100%; border: 0; font-size: 3.5rem; }
+  .entitat-card__nom {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .inici__crea { font-size: 1.1rem; }
 }

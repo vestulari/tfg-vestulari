@@ -30,7 +30,7 @@
   background: none;
   color: #111;
   font: inherit;
-  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-size: clamp(1.6rem, 4vw, 3.4rem);
   text-align: center;
 }
 
@@ -74,4 +74,13 @@
   .edita-espectacle__fila { grid-template-columns: 1fr; }
   .edita-espectacle__fila .formulari__etiqueta { padding-top: 0; text-align: left; }
   .edita-espectacle__escenes { padding-left: 0; }
+}
+
+/* Pantalles petites: el dia, el mes i l'any s'ajusten a l'amplada (l'any una mica més ample) */
+@media (max-width: 600px) {
+  .edita-espectacle__estrena,
+  .edita-espectacle__data { width: 100%; }
+  .edita-espectacle__data { display: grid; grid-template-columns: 1fr 1fr 1.3fr; }
+  .edita-espectacle__data .formulari__input,
+  .edita-espectacle__data .formulari__input:last-child { width: 100%; }
 }

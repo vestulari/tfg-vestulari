@@ -30,7 +30,7 @@
 
 .espectacle__nom {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-size: clamp(1.6rem, 4vw, 3.4rem);
   font-weight: 400;
   overflow-wrap: anywhere;
 }
