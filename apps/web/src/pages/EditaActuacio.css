@@ -67,3 +67,21 @@
 
 .edita-actuacio__nom-escena { flex: 1; overflow-wrap: anywhere; }
 .edita-actuacio__actuen { flex: none; color: #3d3a36; }
+
+/* Pantalles petites: la data ocupa tota la línia, i a cada escena el nom va a dalt, les persones a sota
+   i la paperera a la dreta */
+@media (max-width: 600px) {
+  .edita-actuacio__data { width: 100%; }
+  .edita-actuacio__titol-escenes { flex-wrap: wrap; }
+  .edita-actuacio__escena {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "nom paperera" "actuen paperera";
+    row-gap: 0.2rem;
+    padding: 0.8rem 0.8rem 0.8rem 1.4rem;
+    border-radius: 1.4rem;
+  }
+  .edita-actuacio__nom-escena { grid-area: nom; overflow-wrap: break-word; }
+  .edita-actuacio__actuen { grid-area: actuen; font-size: 0.9rem; }
+  .edita-actuacio__escena .escenes__paperera { grid-area: paperera; }
+}

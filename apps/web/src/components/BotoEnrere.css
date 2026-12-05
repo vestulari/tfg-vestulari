@@ -2,6 +2,7 @@
 
 .boto-enrere {
   display: inline-flex;
+  flex: none;
   width: 4.2rem;
   color: #000;
 }
@@ -11,3 +12,7 @@ button.boto-enrere { padding: 0; border: 0; background: none; cursor: pointer; }
 .boto-enrere svg { width: 100%; height: auto; display: block; }
 .boto-enrere:hover { opacity: 0.75; }
 .boto-enrere:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+/* En pantalles petites, la fletxa és més petita perquè deixi lloc als títols */
+@media (max-width: 600px) {
+  .boto-enrere { width: 3rem; }
+}

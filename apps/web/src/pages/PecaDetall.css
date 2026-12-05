@@ -28,7 +28,7 @@
 
 .peca-detall__nom {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-size: clamp(1.6rem, 4vw, 3.4rem);
   font-weight: 400;
   overflow-wrap: anywhere;
 }
@@ -174,4 +174,16 @@
   .peca-detall__cap { grid-template-columns: 3.5rem 1fr 3.5rem; }
   .peca-detall__opcions { width: min(19rem, calc(100vw - 3rem)); }
   .peca-detall__camps { grid-template-columns: 1fr; }
+}
+
+/* Pantalles petites: l'etiqueta més estreta perquè el valor hi càpiga sense partir les paraules,
+   i en les molt petites l'etiqueta va a sobre del valor */
+@media (max-width: 480px) {
+  .peca-detall__camp { grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.6rem; }
+  .peca-detall__camp dd { padding: 0.8rem 0.9rem; overflow-wrap: break-word; }
+}
+
+@media (max-width: 360px) {
+  .peca-detall__camp { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+  .peca-detall__camp dt { text-align: left; padding-left: 0.9rem; }
 }
