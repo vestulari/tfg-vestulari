@@ -9,3 +9,7 @@ apps/api/.dev.vars
 
 # Supabase
 supabase/.temp/
+
+# Informe de cobertura dels tests
+UnitTest/coverage/
+
