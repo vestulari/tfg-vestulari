@@ -591,6 +591,28 @@ export function validaColors(cos: unknown, existents: ColorDto[]): Resultat<Colo
   return { ok: true, dades: colors }
 }
 
+// Comprova un sol color que s'afegeix a la paleta: el nom, el codi, que no n'hi hagi cap amb el mateix
+// nom (sense mirar majúscules ni accents) i que no se superi el màxim de colors
+export function errorColorNou(nou: { nom: string; hex: string }, existents: ColorDto[]): string | null {
+  if (existents.length >= COLORS_MAX) return `No pots tenir més de ${COLORS_MAX} colors.`
+  const err = errorNomColor(nou.nom)
+  if (err) return err
+  if (!esHex(nou.hex)) return 'El codi del color no és vàlid.'
+  if (existents.some((c) => clau(c.nom) === clau(nou.nom))) return `Ja hi ha un color que es diu «${nou.nom}».`
+  return null
+}
+
+// Comprova el cos d'un POST d'un color nou. El codi es guarda en majúscules.
+export function validaColorNou(cos: unknown, existents: ColorDto[]): Resultat<{ nom: string; hex: string }> {
+  if (!esObjecte(cos) || typeof cos.nom !== 'string' || typeof cos.hex !== 'string') {
+    return invalid('El color no és vàlid.')
+  }
+  const nou = { nom: cos.nom, hex: cos.hex.toUpperCase() }
+  const error = errorColorNou(nou, existents)
+  if (error) return invalid(error)
+  return { ok: true, dades: nou }
+}
+
 // ---------- Correu ----------
 export const CORREU_MAX = 254
 

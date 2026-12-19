@@ -14,6 +14,22 @@ export async function llista(sql: Sql, entitatId: number): Promise<ColorDto[]> {
   `
 }
 
+// Afegeix un sol color a la paleta, sense tocar els altres. Retorna el color creat, o null si ja n'hi ha
+// un amb el mateix nom (per si un altre administrador l'ha creat just abans).
+export async function afegeix(
+  sql: Sql,
+  entitatId: number,
+  nou: { nom: string; hex: string }
+): Promise<ColorDto | null> {
+  const [color] = await sql<ColorDto[]>`
+    insert into public.colors_vestuari (entitat_id, nom, hex)
+    values (${entitatId}, ${nou.nom}, ${nou.hex})
+    on conflict (entitat_id, nom) do nothing
+    returning id, nom, trim(hex) as hex
+  `
+  return color ?? null
+}
+
 // Desa la paleta sencera en una transacció: esborra els colors que ja no hi són, canvia els que es
 // queden i crea els nous. Si algun dels que s'esborren el fa servir alguna peça, no es desa res i
 // retorna els seus noms.

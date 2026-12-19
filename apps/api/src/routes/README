@@ -35,8 +35,9 @@ Cada fitxer és un router de Hono, i tots es munten a index.ts:
     La foto es desa amb les dades (POST i PUT accepten el mateix formulari multipart que les entitats) i es guarda
     a entitats/{id}/peces/{pecaId}/. /:pecaId/imatge/fitxer retorna la foto mateixa, per posar-la a la fitxa
     tècnica (les URL signades no tenen CORS).
-  - Colors (/entitats/:id/colors): la paleta del vestuari. Es desa sencera, i no es pot treure un color que faci
-    servir alguna peça (409).
+  - Colors (/entitats/:id/colors): la paleta del vestuari. Amb PUT es desa sencera, i no es pot treure un color que
+    faci servir alguna peça (409). Amb POST s'afegeix un sol color sense tocar els altres (el formulari de les peces);
+    retorna el color nou i la paleta, o 409 si ja n'hi ha un amb aquell nom.
 
 Per gastar menys crides: crear i editar retornen sempre l'objecte sencer (no només l'id), i així el frontend
 no l'ha de tornar a demanar.

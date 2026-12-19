@@ -1,5 +1,6 @@
 // Formulari d'una peça de roba: el nom, el tipus de peça, els valors dels atributs del tipus,
 // la descripció i la foto. Serveix tant per inserir-la com per editar-la.
+// Als atributs de color, la primera opció del desplegable és "Afegir color", que obre DialegColorNou.
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -16,6 +17,7 @@ import { comprimeix } from "../lib/imatges";
 import { useTriaImatge } from "./TriaImatge";
 import type { CanviImatge } from "./EntitatForm";
 import Desplegable from "./Desplegable";
+import DialegColorNou from "./DialegColorNou";
 import "./Formulari.css";
 import "./PecaForm.css";
 
@@ -68,6 +70,8 @@ export default function PecaForm({
 }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [comprimint, setComprimint] = useState(false);
+  // L'atribut de color des d'on s'ha obert "Afegir color" (el color nou hi quedarà triat)
+  const [afegintColorA, setAfegintColorA] = useState<number | null>(null);
 
   // Canvia un camp i esborra l'error que hi hagués
   function canvia(canvi: Partial<PecaEsborrany>) {
@@ -130,6 +134,7 @@ export default function PecaForm({
   const triador = useTriaImatge({ camera: "posterior", onImatge: (f) => void triaImatge(f) });
 
   return (
+    <>
     <form className="formulari peca-form" onSubmit={envia} noValidate>
       <input
         className="peca-form__nom"
@@ -167,8 +172,8 @@ export default function PecaForm({
                   id={`peca-atribut-${a.id}`}
                   valor={dades.valors[a.id] ?? ""}
                   opcions={opcionsColor}
-                  placeholder={colors.length === 0 ? "No hi ha colors" : "Color"}
-                  disabled={colors.length === 0}
+                  placeholder="Color"
+                  accio={{ etiqueta: "Afegir color", onTria: () => setAfegintColorA(a.id) }}
                   onCanvi={(v) => canvia({ valors: { ...dades.valors, [a.id]: v } })}
                 />
               ) : (
@@ -252,5 +257,17 @@ export default function PecaForm({
         </div>
       </div>
     </form>
+
+    {/* Fora del <form>, perquè la finestra té el seu propi formulari */}
+    <DialegColorNou
+      obert={afegintColorA !== null}
+      colors={colors}
+      onAfegit={(c) => {
+        if (afegintColorA !== null) canvia({ valors: { ...dades.valors, [afegintColorA]: String(c.id) } });
+        setAfegintColorA(null);
+      }}
+      onCancela={() => setAfegintColorA(null)}
+    />
+    </>
   );
 }
