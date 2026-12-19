@@ -92,6 +92,10 @@
 .desplegable__opcio--activa { background: #eef3f9; }
 .desplegable__opcio[aria-selected="true"] { font-weight: 700; }
 
+/* L'acció de dalt de tot (per exemple, "Afegir color"): separada de les opcions normals */
+.desplegable__opcio--accio { font-weight: 600; border-bottom-width: 2px; }
+.desplegable__mes { margin-right: 0.5rem; font-size: 1.2rem; line-height: 1; }
+
 /* L'espai buit sota l'última opció, com al disseny */
 .desplegable__llista::after {
   content: "";

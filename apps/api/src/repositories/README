@@ -22,7 +22,7 @@ Hi ha un fitxer per cada cosa de la base de dades:
   escenes (cada escena té un ordre). De les actuacions, de moment només se'n llegeixen el nom i la data.
 - pecaRepository.ts: llistar, veure, crear, editar i eliminar peces de roba, amb els valors dels atributs, i
   canviar-ne la foto. En editar, els valors es tornen a escriure sencers (el tipus no canvia mai).
-- colorRepository.ts: llistar i desar la paleta de colors del vestuari. Desar funciona com la plantilla de perfil,
+- colorRepository.ts: llistar i desar la paleta de colors del vestuari, i afegir-ne un de sol. Desar funciona com la plantilla de perfil,
   però si algun color que es treu el fa servir una peça, no es desa res i en retorna els noms.
   Les peces guarden l'id del color, així reanomenar-lo o canviar-ne el to afecta totes les peces.
 

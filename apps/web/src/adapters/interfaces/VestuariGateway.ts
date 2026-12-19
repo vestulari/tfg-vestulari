@@ -3,6 +3,7 @@
 
 import type {
   AmbAvis,
+  ColorAfegitDto,
   ColorDadesDto,
   ColorDto,
   PecaDadesDto,
@@ -38,4 +39,6 @@ export interface VestuariGateway {
   // Paleta de colors
   colors(entitatId: number): Promise<ColorDto[]>
   desaColors(entitatId: number, colors: ColorDadesDto[]): Promise<ColorDto[]>
+  // Afegeix un sol color sense tocar els altres (el formulari de les peces)
+  afegeixColor(entitatId: number, color: { nom: string; hex: string }): Promise<ColorAfegitDto>
 }

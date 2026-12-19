@@ -177,6 +177,9 @@ export type ColorDto = { id: number; nom: string; hex: string }
 // Un color quan es desa la paleta: sense id si és nou
 export type ColorDadesDto = { id: number | null; nom: string; hex: string }
 
+// Resposta d'afegir un sol color: el color nou i la paleta sencera ja actualitzada
+export type ColorAfegitDto = { color: ColorDto; colors: ColorDto[] }
+
 // Una peça de roba a l'inventari. imatgeUrl és una URL temporal, o null si no té foto.
 export type PecaResumDto = { id: number; nom: string; tipusId: number; imatgeUrl: string | null }
 

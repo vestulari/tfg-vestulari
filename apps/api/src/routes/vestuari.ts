@@ -6,10 +6,12 @@
 import { Hono, type Context } from 'hono'
 import {
   mateixNom,
+  validaColorNou,
   validaColors,
   validaPeca,
   validaTipusPeca,
   type PecaDetallDto,
+  type ColorAfegitDto,
   type PecaResumDto,
   type TipusPecaDadesDto,
 } from '@tfg-vestulari/shared'
@@ -224,6 +226,23 @@ peces.get('/:pecaId/imatge/fitxer', async (c) => {
 // La paleta de colors del vestuari
 colors.get('/', async (c) => {
   return c.json(await colorRepo.llista(c.get('sql'), c.get('entitat').id))
+})
+
+// Afegeix un sol color a la paleta (només administradors), sense tocar els altres. Es fa servir des del
+// formulari de les peces. Retorna el color nou i la paleta sencera.
+colors.post('/', nomesAdmin, async (c) => {
+  const cos = await llegeixCos(c)
+  if (cos === undefined) return c.json({ error: 'Cos de la petició no vàlid' }, 400)
+
+  const sql = c.get('sql')
+  const entitatId = c.get('entitat').id
+  const r = validaColorNou(cos, await colorRepo.llista(sql, entitatId))
+  if (!r.ok) return c.json({ error: r.error }, 400)
+
+  const color = await colorRepo.afegeix(sql, entitatId, r.dades)
+  if (!color) return c.json({ error: `Ja hi ha un color que es diu «${r.dades.nom}».` }, 409)
+  const resposta: ColorAfegitDto = { color, colors: await colorRepo.llista(sql, entitatId) }
+  return c.json(resposta, 201)
 })
 
 // Desa la paleta sencera (només administradors). No es pot treure un color que faci servir alguna peça.

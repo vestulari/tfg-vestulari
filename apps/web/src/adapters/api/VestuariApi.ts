@@ -2,6 +2,7 @@
 
 import type {
   AmbAvis,
+  ColorAfegitDto,
   ColorDto,
   PecaDetallDto,
   PecaResumDto,
@@ -38,4 +39,6 @@ export const vestuariApi: VestuariGateway = {
   colors: (entitatId) => api<ColorDto[]>(`/entitats/${entitatId}/colors`),
   desaColors: (entitatId, colors) =>
     api<ColorDto[]>(`/entitats/${entitatId}/colors`, { method: 'PUT', body: JSON.stringify({ colors }) }),
+  afegeixColor: (entitatId, color) =>
+    api<ColorAfegitDto>(`/entitats/${entitatId}/colors`, { method: 'POST', body: JSON.stringify(color) }),
 }
