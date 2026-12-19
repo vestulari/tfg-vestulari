@@ -20,6 +20,7 @@ tot està simulat, així que es poden executar tants cops com calgui sense gasta
 - `web/lib/`: les ajudes del frontend, la compressió d'imatges i la fitxa tècnica en PDF (amb el canvas i jsPDF simulats).
 - `web/adapters/`: el client de l'API (amb `fetch` simulat) i les rutes que crida cada adapter.
 - `web/context/` i `web/auth/`: els contexts, la sessió, les rutes protegides i el canvi de contrasenya, muntats amb Testing Library.
-- `setup/`: preparació comuna dels tests de rutes (`rutesApi.ts`) i dels de la web (`web.ts`, amb un Supabase fals).
+- `web/components/`: els components reutilitzables (formularis, finestres, desplegable, càmera, llista d'escenes...), muntats amb Testing Library i fent-los servir com un usuari (clics i teclat).
+- `setup/`: preparació comuna dels tests de rutes (`rutesApi.ts`) i dels de la web (`web.ts`, amb un Supabase fals i el que falta a jsdom: els `<dialog>` i `PointerEvent`).
 
 Els tests de la web s'executen en un navegador simulat (jsdom). La configuració és a `vitest.config.ts`, a l'arrel.

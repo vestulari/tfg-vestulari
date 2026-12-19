@@ -60,7 +60,7 @@ export default defineConfig({
       include: [
         'packages/shared/src/**/*.ts',
         'apps/api/src/**/*.ts',
-        'apps/web/src/{lib,adapters,context,auth}/**/*.{ts,tsx}',
+        'apps/web/src/{lib,adapters,context,auth,components}/**/*.{ts,tsx}',
       ],
       // Fitxers que només tenen tipus
       exclude: [
