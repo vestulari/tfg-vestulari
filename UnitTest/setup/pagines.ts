@@ -1,0 +1,38 @@
+// Preparació dels tests de les pantalles de la web (s'afegeix a web.ts). Totes les crides a l'API
+// són simulades (els adapters retornen el que diu cada test), i també l'usuari, la sessió,
+// la compressió d'imatges i la fitxa en PDF. Les dades de prova són a UnitTest/web/pages/ajudes.tsx.
+
+import { beforeEach, vi } from 'vitest'
+import { entitatApi } from '@web/adapters/api/EntitatApi'
+import { vestuariApi } from '@web/adapters/api/VestuariApi'
+import { useUsuari } from '@web/auth/UsuariProvider'
+import { useAuth, useTancaSessio } from '@web/auth/AuthProvider'
+import { USUARI, entitatDe } from '../web/pages/ajudes'
+
+vi.mock('@web/adapters/api/ActuacioApi')
+vi.mock('@web/adapters/api/EntitatApi')
+vi.mock('@web/adapters/api/EspectacleApi')
+vi.mock('@web/adapters/api/InvitacioAPI')
+vi.mock('@web/adapters/api/PerfilApi')
+vi.mock('@web/adapters/api/UsuariApi')
+vi.mock('@web/adapters/api/VestuariApi')
+vi.mock('@web/auth/CanviaContrasenya')
+vi.mock('@web/lib/imatges')
+vi.mock('@web/lib/fitxaTecnica')
+vi.mock('@web/auth/UsuariProvider', () => ({ useUsuari: vi.fn() }))
+vi.mock('@web/auth/AuthProvider', () => ({ useAuth: vi.fn(), useTancaSessio: vi.fn() }))
+
+// Per defecte: l'usuari ha entrat, és administrador de l'entitat 1 i els catàlegs són buits
+beforeEach(() => {
+  vi.mocked(useUsuari).mockReturnValue({ usuari: USUARI, error: false, recarrega: vi.fn(), estableix: vi.fn() })
+  vi.mocked(useAuth).mockReturnValue({ user: { email: USUARI.email }, session: {}, loading: false, signOut: vi.fn() } as never)
+  vi.mocked(useTancaSessio).mockReturnValue(vi.fn())
+  vi.mocked(entitatApi.detall).mockResolvedValue(entitatDe())
+  vi.mocked(entitatApi.plantilla).mockResolvedValue([])
+  vi.mocked(vestuariApi.tipus).mockResolvedValue([])
+  vi.mocked(vestuariApi.colors).mockResolvedValue([])
+  // La càmera: sense pantalla tàctil i sense webcam (TriaImatge obre directament la galeria)
+  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
+  URL.createObjectURL = vi.fn(() => 'blob:previsualitzacio')
+  URL.revokeObjectURL = vi.fn()
+})
