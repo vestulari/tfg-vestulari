@@ -1,0 +1,87 @@
+/* Estils del formulari d'una actuació (la resta la comparteix amb el formulari d'un espectacle) */
+
+.edita-actuacio__copia { text-align: center; }
+
+/* El botó de les persones a l'esquerra i la data a la dreta */
+.edita-actuacio__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.edita-actuacio__persones {
+  padding: 0.5rem 1.3rem;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #111;
+  text-decoration: none;
+}
+
+.edita-actuacio__persones:hover { filter: brightness(1.04); }
+.edita-actuacio__persones:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.edita-actuacio__data { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; }
+
+.edita-actuacio__titol-escenes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.edita-actuacio__afegeix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.3rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #111;
+  font: inherit;
+  cursor: pointer;
+}
+
+.edita-actuacio__afegeix span { font-size: 1.4rem; font-weight: 800; line-height: 1; }
+.edita-actuacio__afegeix:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.edita-actuacio__escenes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edita-actuacio__escena {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem 0.5rem 2rem;
+  border-radius: 999px;
+  background: #f8fafc;
+}
+
+.edita-actuacio__nom-escena { flex: 1; overflow-wrap: anywhere; }
+.edita-actuacio__actuen { flex: none; color: #3d3a36; }
+
+/* Pantalles petites: la data ocupa tota la línia, i a cada escena el nom va a dalt, les persones a sota
+   i la paperera a la dreta */
+@media (max-width: 600px) {
+  .edita-actuacio__data { width: 100%; }
+  .edita-actuacio__titol-escenes { flex-wrap: wrap; }
+  .edita-actuacio__escena {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "nom paperera" "actuen paperera";
+    row-gap: 0.2rem;
+    padding: 0.8rem 0.8rem 0.8rem 1.4rem;
+    border-radius: 1.4rem;
+  }
+  .edita-actuacio__nom-escena { grid-area: nom; overflow-wrap: break-word; }
+  .edita-actuacio__actuen { grid-area: actuen; font-size: 0.9rem; }
+  .edita-actuacio__escena .escenes__paperera { grid-area: paperera; }
+}

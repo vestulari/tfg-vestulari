@@ -11,5 +11,8 @@
   "r2_buckets": [
     { "binding": "IMATGES", "bucket_name": "imatges-vestulari", "remote": true }
   ],
+  // Nom del bucket per a les URL signades de les imatges. No és secret, i ha d'estar aquí perquè
+  // wrangler deploy esborra les variables posades només al panell de Cloudflare.
+  "vars": { "R2_BUCKET": "imatges-vestulari" },
   "previews": {}
 }

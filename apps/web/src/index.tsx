@@ -23,11 +23,25 @@ import Entitat from "./pages/Entitat";
 import EntradaEntitat from "./pages/EntradaEntitat";
 import ConfiguracioEntitat from "./pages/ConfiguracioEntitat";
 import RutaAdmin from "./components/RutaAdmin";
+import Espectacles from "./pages/Espectacles";
+import EspectacleDetall from "./pages/EspectacleDetall";
+import EditaEspectacle from "./pages/EditaEspectacle";
+import ActuacioDetall from "./pages/ActuacioDetall";
+import EditaActuacio from "./pages/EditaActuacio";
+import PersonesActuacio from "./pages/PersonesActuacio";
+import { EsborranyActuacioLayout } from "./context/EsborranyActuacioContext";
 import Interprets from "./pages/Interprets";
 import PerfilDetall from "./pages/PerfilDetall";
 import NouPerfil from "./pages/NouPerfil";
 import EditaPerfil from "./pages/EditaPerfil";
 import EditaPlantilla from "./pages/EditaPlantilla";
+import Vestuari from "./pages/Vestuari";
+import TipusPeca from "./pages/TipusPeca";
+import TipusPecaDetall from "./pages/TipusPecaDetall";
+import EditaTipusPeca from "./pages/EditaTipusPeca";
+import PecaDetall from "./pages/PecaDetall";
+import EditaPeca from "./pages/EditaPeca";
+import ColorsVestuari from "./pages/ColorsVestuari";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -55,6 +69,14 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               <Route path="configuracio" element={<ConfiguracioEntitat />} />
               {/* "El meu perfil" també és aquesta pantalla: l'API decideix qui pot veure cada perfil */}
               <Route path="perfils/:perfilId" element={<PerfilDetall />} />
+              <Route path="vestuari" element={<Vestuari />} />
+              <Route path="vestuari/tipus" element={<TipusPeca />} />
+              <Route path="vestuari/tipus/:tipusId" element={<TipusPecaDetall />} />
+              <Route path="vestuari/peces/:pecaId" element={<PecaDetall />} />
+              <Route path="espectacles" element={<Espectacles />} />
+              <Route path="espectacles/:espectacleId" element={<EspectacleDetall />} />
+              <Route path="espectacles/:espectacleId/actuacions/:actuacioId" element={<ActuacioDetall />} />
+              <Route path="espectacles/:espectacleId/actuacions/:actuacioId/persones" element={<PersonesActuacio />} />
 
               {/* Només per als administradors */}
               <Route element={<RutaAdmin />}>
@@ -62,6 +84,22 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="perfils/nou" element={<NouPerfil />} />
                 <Route path="perfils/:perfilId/editar" element={<EditaPerfil />} />
                 <Route path="plantilla" element={<EditaPlantilla />} />
+                <Route path="vestuari/tipus/nou" element={<EditaTipusPeca />} />
+                <Route path="vestuari/tipus/:tipusId/editar" element={<EditaTipusPeca />} />
+                <Route path="vestuari/peces/nova" element={<EditaPeca />} />
+                <Route path="vestuari/peces/:pecaId/editar" element={<EditaPeca />} />
+                <Route path="vestuari/colors" element={<ColorsVestuari />} />
+                <Route path="espectacles/nou" element={<EditaEspectacle />} />
+                <Route path="espectacles/:espectacleId/editar" element={<EditaEspectacle />} />
+                {/* Crear i editar una actuació: el formulari i les persones comparteixen l'esborrany */}
+                <Route path="espectacles/:espectacleId/actuacions/nova" element={<EsborranyActuacioLayout />}>
+                  <Route index element={<EditaActuacio />} />
+                  <Route path="persones" element={<PersonesActuacio />} />
+                </Route>
+                <Route path="espectacles/:espectacleId/actuacions/:actuacioId/editar" element={<EsborranyActuacioLayout />}>
+                  <Route index element={<EditaActuacio />} />
+                  <Route path="persones" element={<PersonesActuacio />} />
+                </Route>
               </Route>
             </Route>
           </Route>

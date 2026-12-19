@@ -76,8 +76,16 @@
 .perfil__opcio input:disabled { opacity: 0.7; cursor: not-allowed; }
 .perfil__opcio input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
+/* Pantalles mitjanes: menys espai entre l'edat i el gènere, perquè el desplegable no salti de línia */
+@media (max-width: 950px) {
+  .perfil__etiqueta-genere { margin-left: 0; }
+  .perfil__etiqueta-genere + .desplegable { flex: 1 1 8rem; min-width: 8rem; max-width: 16rem; }
+}
+
 @media (max-width: 800px) {
   .perfil__nota { padding-left: 0; }
-  .perfil__etiqueta-genere { margin-left: 0; }
+  /* L'etiqueta del gènere a la seva línia i el desplegable a sota, com la resta de camps */
+  .perfil__etiqueta-genere { flex-basis: 100%; margin-left: 0; }
+  .perfil__etiqueta-genere + .desplegable { flex-basis: 100%; max-width: none; }
   .perfil__curt { flex-basis: 8.5rem; }
 }

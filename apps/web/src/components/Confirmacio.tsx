@@ -1,4 +1,5 @@
-// Finestra per confirmar una acció abans de fer-la ("Estàs segur que…?").
+// Finestra per confirmar una acció abans de fer-la ("Estàs segur que…?"), o per avisar d'alguna cosa
+// (amb nomesAvis, només hi ha el botó d'acceptar).
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import "./Formulari.css";
@@ -13,6 +14,8 @@ type Props = {
   perillosa?: boolean;
   enviant?: boolean;
   error?: string | null;
+  // Si és true, no hi ha botó de cancel·lar: és només un avís
+  nomesAvis?: boolean;
   onAccepta: () => void;
   onCancela: () => void;
 };
@@ -27,6 +30,7 @@ export default function Confirmacio({
   perillosa = false,
   enviant = false,
   error = null,
+  nomesAvis = false,
   onAccepta,
   onCancela,
 }: Props) {
@@ -58,20 +62,23 @@ export default function Confirmacio({
       {error && <p className="formulari__error" role="alert">{error}</p>}
 
       <div className="confirmacio__accions">
-        <button
-          type="button"
-          className="confirmacio__boto confirmacio__boto--cancela"
-          onClick={onCancela}
-          disabled={enviant}
-          autoFocus
-        >
-          Cancel·lar
-        </button>
+        {!nomesAvis && (
+          <button
+            type="button"
+            className="confirmacio__boto confirmacio__boto--cancela"
+            onClick={onCancela}
+            disabled={enviant}
+            autoFocus
+          >
+            Cancel·lar
+          </button>
+        )}
         <button
           type="button"
           className={`confirmacio__boto ${perillosa ? "confirmacio__boto--perill" : "confirmacio__boto--accepta"}`}
           onClick={onAccepta}
           disabled={enviant}
+          autoFocus={nomesAvis}
         >
           {enviant ? "Un moment…" : textAccepta}
         </button>

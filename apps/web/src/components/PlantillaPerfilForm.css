@@ -108,4 +108,12 @@
   .plantilla__fila { grid-template-columns: minmax(0, 1fr) 2.6rem; gap: 0.75rem 1rem; }
   .plantilla__parell { flex-wrap: wrap; grid-column: 1; }
   .plantilla__elimina { grid-column: 2; grid-row: 1 / span 2; }
+  /* L'etiqueta a dalt i el camp a sota, ocupant tota l'amplada */
+  .plantilla__parell .formulari__input,
+  .plantilla__parell .desplegable { flex-basis: 100%; }
+}
+
+@media (max-width: 480px) {
+  .plantilla__info,
+  .plantilla__avis { padding: 1.2rem 1.3rem; }
 }

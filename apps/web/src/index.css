@@ -8,4 +8,6 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
+/* Per sota de 320 px (cap mòbil actual és més estret), la pàgina no s'encongeix més:
+   apareix l'scroll horitzontal en lloc de trencar-se */
+body { margin: 0; min-width: 320px; }

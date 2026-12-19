@@ -64,7 +64,6 @@
 @media (max-width: 600px) {
   .invitacions { padding: 1rem 1rem 2rem; }
   .invitacions__barra { padding: 1.25rem 0.5rem 1rem; gap: 1rem; }
-  .boto-enrere { width: 3rem; }
   .invitacions__llista { padding: 0.5rem 0 0; }
   .invitacions__fila { gap: 1rem; padding-left: 1.1rem; border-radius: 2rem; }
   .invitacions__text { font-size: 1rem; }

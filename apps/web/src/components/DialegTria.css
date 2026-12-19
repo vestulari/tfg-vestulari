@@ -1,0 +1,38 @@
+/* Estils de la finestra per triar elements d'una llista */
+
+.dialeg-tria__llista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 50vh;
+  /* Marge perquè el contorn blau de l'opció amb el focus no quedi tallat per l'scroll de la llista
+     (el marge negatiu fa que la llista continuï alineada amb la resta de la finestra) */
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.dialeg-tria__opcio {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 0.75rem 1.1rem;
+  border: 0;
+  border-radius: 1rem;
+  background: #f1f5fa;
+  color: #111;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dialeg-tria__opcio:hover { background: #e3ebf4; }
+/* El contorn només surt quan es fa servir el teclat (no en obrir la finestra ni en clicar) */
+.dialeg-tria__opcio:focus-visible,
+.dialeg-tria__opcio:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+.dialeg-tria__opcio input { width: 1.2rem; height: 1.2rem; accent-color: var(--blue); }
+
+.dialeg-tria__detall { margin-left: auto; color: #55595f; font-size: 0.95rem; }
+.dialeg-tria__buit { margin: 0; color: #3d3a36; }

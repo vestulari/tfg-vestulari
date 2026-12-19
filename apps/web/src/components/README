@@ -2,9 +2,10 @@ Components visuals de React reutilitzables
 
 - Capcalera: el títol de la pantalla i el menú de l'usuari. Els enllaços del menú recorden d'on venim
   (per tornar-hi amb la fletxa), i amb bloquejat el menú no s'obre (ho fem servir mentre es crea una entitat)
-- BotoEnrere: la fletxa per tornar enrere
+- BotoEnrere: la fletxa per tornar enrere (a una ruta, o amb onClick, dins de la mateixa pantalla)
 - Desplegable: el nostre desplegable (el fem servir en lloc del select del navegador). Amb disabled es veu
-  el valor però no es pot canviar
+  el valor però no es pot canviar. Si una opció porta color, es mostra una rodona d'aquell color. Amb accio,
+  la primera opció fa una acció en lloc de triar un valor (per exemple, "Afegir color")
 - EntitatImatge: la imatge d'una entitat. Si no en té, o la URL temporal ha caducat, mostra la inicial del nom
 - UsuariAvatar: la foto d'un usuari (a la capçalera i al compte). Si no en té, o la URL temporal ha caducat,
   mostra la inicial del nom. La mida i els colors els posa qui el fa servir
@@ -14,13 +15,32 @@ Components visuals de React reutilitzables
 - EntitatForm: el formulari de les dades d'una entitat (imatge, nom, data i descripció), per crear-la o editar-la.
   La imatge triada la comprimeix (lib/imatges.ts), però només en diu el canvi (una de nova, treure-la o res):
   la puja la pantalla que el fa servir
-- Confirmacio: la finestra per confirmar una acció abans de fer-la (amb el botó vermell si no es pot desfer)
+- Confirmacio: la finestra per confirmar una acció abans de fer-la (amb el botó vermell si no es pot desfer), o
+  per avisar d'alguna cosa amb només el botó d'acceptar (nomesAvis)
 - PlantillaPerfilForm: el formulari de la plantilla de perfil, per crear-la o editar-la. Els atributs que ja
   estan guardats (els que tenen id) no poden canviar de tipus, i abans de treure'ls es demana confirmació
-- Cercador: la barra de cerca amb la lupa (la fan servir les invitacions i els intèrprets)
+- Cercador: la barra de cerca amb la lupa (la fan servir les invitacions, els intèrprets i el vestuari)
 - CompartirPerfil: la finestra per compartir un perfil amb un correu. Diu si el correu té compte i si s'ha
   enviat la invitació
 - RutaAdmin: ruta pare de les pantalles d'una entitat que només poden veure els administradors
+- TipusPecaForm: el formulari d'un tipus de peça (el nom i els atributs, que poden ser Text, Número o Color).
+  Funciona com PlantillaPerfilForm i en reaprofita els estils de les files
+- DialegTria: la finestra per triar elements d'una llista (un, clicant-lo, o uns quants, amb caselles). La fan servir
+  les actuacions per afegir escenes i per triar de quina actuació se'n copia una de nova.
+- IconaPersona: la silueta d'una persona de les llistes de perfils
+- LlistaEscenes: la llista editable de les escenes d'un espectacle. S'ordenen arrossegant la icona ≡ (ratolí o dit)
+  o amb les fletxes del teclat; treure una escena guardada demana confirmació, però no s'esborra fins a Guardar.
+- PecaForm: el formulari d'una peça de roba (nom, tipus, valors dels atributs del tipus, descripció i foto).
+  Als atributs de color es tria un color de la paleta, o se n'afegeix un de nou amb "Afegir color".
+  La foto es comprimeix però la puja la pantalla
+- DialegColorNou: la finestra per afegir un color a la paleta des del formulari d'una peça (la rodona del to i el
+  nom). És l'única finestra que crida l'API: desa només aquell color i actualitza la paleta de tota l'app
+- LlistatTipusPeca: la finestra amb el llistat dels tipus de peça existents, per triar-ne un (per crear-ne un de nou a partir d'aquest)
+- TriaImatge (useTriaImatge): la finestra que pregunta si la imatge es vol afegir des de la galeria o des de la
+  càmera. Al mòbil, la càmera és la nativa, i a l'ordinador la finestra FotoCamera. Si no hi ha cap càmera,
+  s'obre directament la galeria. La imatge es comprimeix després com qualsevol altra.
+- FotoCamera: la finestra per fer una foto amb la webcam (es pot repetir la foto i canviar de càmera).
+  En tancar-la, apaga la càmera. Només funciona amb HTTPS o a localhost.
 - Formulari.css: els estils que comparteixen totes les pantalles amb formulari
 
 Els formularis només validen i avisen dels errors, no criden l'API.

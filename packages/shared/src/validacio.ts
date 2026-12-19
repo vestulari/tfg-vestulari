@@ -1,7 +1,16 @@
 // Regles de validació compartides entre el frontend i l'API.
-import { ATRIBUTS_BASICS, GENERES, IMATGE_TIPUS } from './constants'
+import { ATRIBUTS_BASICS, GENERES, IMATGE_TIPUS, TIPUS_ATRIBUT_PECA } from './constants'
 import type {
+  ActuacioDadesDto,
   AtributDto,
+  EscenaDto,
+  EspectacleDadesDto,
+  AtributPecaDto,
+  ColorDadesDto,
+  ColorDto,
+  PecaDadesDto,
+  TipusPecaDadesDto,
+  ValorPecaDto,
   AtributNouDto,
   AtributPlantillaDto,
   PerfilDadesDto,
@@ -72,16 +81,17 @@ export function errorDescripcio(text: string): string | null {
     : null
 }
 
-// Només l'any és obligatori. El dia exigeix el mes.
-export function errorDataCreacio(
+// Comprovacions comunes d'una data on només l'any és obligatori i el dia exigeix el mes.
+// anyMax és l'any més gran que es deixa posar, i quina diu de quina data es tracta (per als missatges).
+function errorDataParcial(
   any: number | null,
   mes: number | null,
   dia: number | null,
-  avui: Date = new Date()
+  anyMax: number,
+  quina: string
 ): string | null {
-  const anyActual = avui.getFullYear()
-  if (any === null || !Number.isInteger(any)) return "L'any de creació és obligatori."
-  if (any < ANY_MIN || any > anyActual) return `L'any ha d'estar entre ${ANY_MIN} i ${anyActual}.`
+  if (any === null || !Number.isInteger(any)) return `L'any ${quina} és obligatori.`
+  if (any < ANY_MIN || any > anyMax) return `L'any ha d'estar entre ${ANY_MIN} i ${anyMax}.`
 
   if (mes === null) return dia === null ? null : 'Per indicar el dia cal indicar també el mes.'
   if (!Number.isInteger(mes) || mes < 1 || mes > 12) return 'El mes ha de ser un número entre 1 i 12.'
@@ -91,6 +101,19 @@ export function errorDataCreacio(
     const diesDelMes = new Date(Date.UTC(any, mes, 0)).getUTCDate()
     if (dia > diesDelMes) return 'Aquest dia no existeix en aquest mes.'
   }
+  return null
+}
+
+// Només l'any és obligatori. El dia exigeix el mes. No pot ser una data futura.
+export function errorDataCreacio(
+  any: number | null,
+  mes: number | null,
+  dia: number | null,
+  avui: Date = new Date()
+): string | null {
+  const anyActual = avui.getFullYear()
+  const error = errorDataParcial(any, mes, dia, anyActual, 'de creació')
+  if (error || any === null || mes === null) return error
 
   const mesActual = avui.getMonth() + 1
   if (any === anyActual && mes > mesActual) return 'La data no pot ser futura.'
@@ -99,6 +122,11 @@ export function errorDataCreacio(
   }
   return null
 }
+
+// La data d'estrena d'un espectacle: com la de creació (només l'any és obligatori),
+// però pot ser futura, perquè hi ha espectacles que encara no s'han estrenat.
+export const errorDataEstrena = (any: number | null, mes: number | null, dia: number | null) =>
+  errorDataParcial(any, mes, dia, 9999, "d'estrena")
 
 // L'edat és obligatòria i ha de ser un enter dins dels límits
 export function errorEdat(edat: number | null): string | null {
@@ -135,19 +163,31 @@ export function errorAtributs(atributs: { nom: string; tipus: string }[]): strin
   if (atributs.length > ATRIBUTS_MAX) {
     return `No pots tenir més de ${ATRIBUTS_MAX} atributs addicionals.`
   }
-  const vistos = new Set<string>(ATRIBUTS_BASICS.map(clau))
+  return errorLlistaAtributs(atributs, ['string', 'integer'], ATRIBUTS_BASICS, 'ja existeix o és un atribut bàsic')
+}
+
+// La part comuna de comprovar atributs: noms vàlids, tipus dels permesos i cap nom repetit
+// (ni amb els reservats, sense mirar majúscules ni accents)
+function errorLlistaAtributs(
+  atributs: { nom: string; tipus: string }[],
+  tipusValids: readonly string[],
+  reservats: readonly string[],
+  textRepetit: string
+): string | null {
+  const vistos = new Set<string>(reservats.map(clau))
   for (const a of atributs) {
     const err = errorNomAtribut(a.nom)
     if (err) return err
-    if (a.tipus !== 'string' && a.tipus !== 'integer') {
-      return `Cal triar el tipus de l'atribut «${a.nom}».`
-    }
+    if (!tipusValids.includes(a.tipus)) return `Cal triar el tipus de l'atribut «${a.nom}».`
     const k = clau(a.nom)
-    if (vistos.has(k)) return `L'atribut «${a.nom}» ja existeix o és un atribut bàsic.`
+    if (vistos.has(k)) return `L'atribut «${a.nom}» ${textRepetit}.`
     vistos.add(k)
   }
   return null
 }
+
+// Diu si dos noms són el mateix sense mirar majúscules, accents ni espais dels costats
+export const mateixNom = (a: string, b: string) => clau(a) === clau(b)
 
 // Comprova el perfil i que els seus valors encaixin amb els atributs de la plantilla
 export function errorPerfil(p: PerfilNouDto, atributs: AtributNouDto[]): string | null {
@@ -355,6 +395,224 @@ export function validaPerfil(cos: unknown, atributs: AtributDto[]): Resultat<Per
   }
 }
 
+// ---------- Vestuari ----------
+export const TIPUS_PECA_NOM_MAX = 40
+
+export const errorNomTipusPeca = (nom: string) =>
+  errorNomText(nom, 'El nom del tipus de peça és obligatori.', 'El nom del tipus de peça', TIPUS_PECA_NOM_MAX)
+
+// Comprova el nom i els atributs d'un tipus de peça (sense els ids: això ho mira validaTipusPeca)
+export function errorTipusPeca(nom: string, atributs: { nom: string; tipus: string }[]): string | null {
+  const err = errorNomTipusPeca(nom)
+  if (err) return err
+  if (atributs.length > ATRIBUTS_MAX) return `Un tipus de peça no pot tenir més de ${ATRIBUTS_MAX} atributs.`
+  return errorLlistaAtributs(
+    atributs,
+    TIPUS_ATRIBUT_PECA.map((t) => t.valor),
+    [],
+    'està repetit'
+  )
+}
+
+// Comprova el cos d'un POST o PUT d'un tipus de peça. existents són els atributs que ja té
+// (cap, si és nou): els atributs amb id han de ser d'aquests, i no poden canviar de tipus.
+export function validaTipusPeca(
+  cos: unknown,
+  existents: AtributPecaDto[]
+): Resultat<TipusPecaDadesDto> {
+  if (!esObjecte(cos) || typeof cos.nom !== 'string' || !Array.isArray(cos.atributs)) {
+    return invalid('Dades no vàlides.')
+  }
+
+  const tipusValids: readonly unknown[] = TIPUS_ATRIBUT_PECA.map((t) => t.valor)
+  const atributs: TipusPecaDadesDto['atributs'] = []
+  const idsVistos = new Set<number>()
+  for (const a of cos.atributs) {
+    if (!esObjecte(a)) return invalid('Algun atribut no és vàlid.')
+    const { id, nom, tipus } = a
+    if (typeof nom !== 'string' || !tipusValids.includes(tipus)) {
+      return invalid('Algun atribut no és vàlid.')
+    }
+    const t = tipus as AtributPecaDto['tipus']
+    if (id === null || id === undefined) {
+      atributs.push({ id: null, nom, tipus: t })
+      continue
+    }
+
+    const vell = typeof id === 'number' ? existents.find((e) => e.id === id) : undefined
+    if (!vell || idsVistos.has(vell.id)) return invalid('Algun atribut no és vàlid.')
+    if (vell.tipus !== t) return invalid(`No es pot canviar el tipus de l'atribut «${vell.nom}».`)
+    idsVistos.add(vell.id)
+    atributs.push({ id: vell.id, nom, tipus: t })
+  }
+
+  const error = errorTipusPeca(cos.nom, atributs)
+  if (error) return invalid(error)
+  return { ok: true, dades: { nom: cos.nom, atributs } }
+}
+
+// ---------- Peces de roba ----------
+export const PECA_NOM_MAX = 60
+
+// Codi d'una peça: #TTPPP, l'id del tipus de peça (2 xifres com a mínim) i el de la peça (3 com a mínim).
+// Si els ids són més grans, el codi s'allarga: mai es talla res. Com que el tipus d'una peça no canvia,
+// el codi tampoc.
+export function codiPeca(tipusId: number, pecaId: number): string {
+  return `#${String(tipusId).padStart(2, '0')}${String(pecaId).padStart(3, '0')}`
+}
+
+export const errorNomPeca = (nom: string) =>
+  errorNomText(nom, 'El nom de la peça és obligatori.', 'El nom de la peça', PECA_NOM_MAX)
+
+// El valor d'un atribut d'una peça. És opcional, però si hi és ha d'encaixar amb el tipus de l'atribut:
+// els números han de ser enters, i els colors, l'id d'un color de la paleta de l'entitat.
+export function errorValorPeca(
+  atribut: { nom: string; tipus: AtributPecaDto['tipus'] },
+  valor: string,
+  colors: ColorDto[]
+): string | null {
+  if (atribut.tipus !== 'color') return errorValor(atribut.nom, atribut.tipus, valor)
+  const v = valor.trim()
+  if (v === '' || colors.some((c) => String(c.id) === v)) return null
+  return `El color de «${atribut.nom}» ja no existeix. Torna'l a triar.`
+}
+
+// Comprova el nom, la descripció i els valors d'una peça amb els atributs del seu tipus
+export function errorPeca(
+  p: { nom: string; descripcio: string; valors: ValorPecaDto[] },
+  atributs: AtributPecaDto[],
+  colors: ColorDto[]
+): string | null {
+  const err = errorNomPeca(p.nom) ?? errorDescripcio(p.descripcio)
+  if (err) return err
+
+  const vistos = new Set<number>()
+  for (const v of p.valors) {
+    const def = atributs.find((a) => a.id === v.atributId)
+    if (!def) return 'Algun atribut ja no existeix. Torna a carregar la pàgina.'
+    if (vistos.has(def.id)) return `El valor de «${def.nom}» està repetit.`
+    vistos.add(def.id)
+    const e = errorValorPeca(def, v.valor, colors)
+    if (e) return e
+  }
+  return null
+}
+
+// Comprova el cos d'un POST o PUT d'una peça, amb els atributs del seu tipus i la paleta de l'entitat.
+// Qui la crida ja ha comprovat que el tipus (tipusId) existeix. Els valors buits no es guarden.
+export function validaPeca(
+  cos: unknown,
+  atributs: AtributPecaDto[],
+  colors: ColorDto[]
+): Resultat<PecaDadesDto> {
+  if (!esObjecte(cos)) return invalid('Dades no vàlides.')
+  const { nom, tipusId } = cos
+  const descripcio = cos.descripcio === undefined || cos.descripcio === null ? '' : cos.descripcio
+  if (
+    typeof nom !== 'string' ||
+    typeof descripcio !== 'string' ||
+    typeof tipusId !== 'number' ||
+    !Array.isArray(cos.valors)
+  ) {
+    return invalid('La peça no és vàlida.')
+  }
+
+  const valors: ValorPecaDto[] = []
+  for (const v of cos.valors) {
+    if (!esObjecte(v) || typeof v.atributId !== 'number' || typeof v.valor !== 'string') {
+      return invalid('Algun valor no és vàlid.')
+    }
+    valors.push({ atributId: v.atributId, valor: v.valor })
+  }
+
+  const error = errorPeca({ nom, descripcio, valors }, atributs, colors)
+  if (error) return invalid(error)
+
+  return {
+    ok: true,
+    dades: {
+      nom,
+      descripcio: descripcio.trim(),
+      tipusId,
+      valors: valors.filter((v) => v.valor.trim() !== '').map((v) => ({ ...v, valor: v.valor.trim() })),
+    },
+  }
+}
+
+// ---------- Colors del vestuari ----------
+export const COLOR_NOM_MAX = 30
+export const COLORS_MAX = 60
+
+export const errorNomColor = (nom: string) =>
+  errorNomText(nom, 'El nom del color és obligatori.', 'El nom del color', COLOR_NOM_MAX)
+
+// Un color ha de ser #RRGGBB
+export const esHex = (hex: string) => /^#[0-9a-fA-F]{6}$/.test(hex)
+
+// Comprova la paleta: que no hi hagi massa colors, que els noms i els codis siguin vàlids i que no
+// se'n repeteixi cap nom (sense mirar majúscules ni accents)
+export function errorColors(colors: { nom: string; hex: string }[]): string | null {
+  if (colors.length > COLORS_MAX) return `No pots tenir més de ${COLORS_MAX} colors.`
+  const vistos = new Set<string>()
+  for (const c of colors) {
+    const err = errorNomColor(c.nom)
+    if (err) return err
+    if (!esHex(c.hex)) return `El codi del color «${c.nom}» no és vàlid.`
+    const k = clau(c.nom)
+    if (vistos.has(k)) return `El color «${c.nom}» està repetit.`
+    vistos.add(k)
+  }
+  return null
+}
+
+// Comprova el cos d'un PUT de la paleta. Els colors amb id han de ser dels que ja existeixen.
+// Els codis es guarden en majúscules.
+export function validaColors(cos: unknown, existents: ColorDto[]): Resultat<ColorDadesDto[]> {
+  if (!esObjecte(cos) || !Array.isArray(cos.colors)) return invalid('Els colors no són vàlids.')
+
+  const colors: ColorDadesDto[] = []
+  const idsVistos = new Set<number>()
+  for (const c of cos.colors) {
+    if (!esObjecte(c) || typeof c.nom !== 'string' || typeof c.hex !== 'string') {
+      return invalid('Algun color no és vàlid.')
+    }
+    let id: number | null = null
+    if (c.id !== null && c.id !== undefined) {
+      const vell = typeof c.id === 'number' ? existents.find((e) => e.id === c.id) : undefined
+      if (!vell || idsVistos.has(vell.id)) return invalid('Algun color no és vàlid.')
+      idsVistos.add(vell.id)
+      id = vell.id
+    }
+    colors.push({ id, nom: c.nom, hex: c.hex.toUpperCase() })
+  }
+
+  const error = errorColors(colors)
+  if (error) return invalid(error)
+  return { ok: true, dades: colors }
+}
+
+// Comprova un sol color que s'afegeix a la paleta: el nom, el codi, que no n'hi hagi cap amb el mateix
+// nom (sense mirar majúscules ni accents) i que no se superi el màxim de colors
+export function errorColorNou(nou: { nom: string; hex: string }, existents: ColorDto[]): string | null {
+  if (existents.length >= COLORS_MAX) return `No pots tenir més de ${COLORS_MAX} colors.`
+  const err = errorNomColor(nou.nom)
+  if (err) return err
+  if (!esHex(nou.hex)) return 'El codi del color no és vàlid.'
+  if (existents.some((c) => clau(c.nom) === clau(nou.nom))) return `Ja hi ha un color que es diu «${nou.nom}».`
+  return null
+}
+
+// Comprova el cos d'un POST d'un color nou. El codi es guarda en majúscules.
+export function validaColorNou(cos: unknown, existents: ColorDto[]): Resultat<{ nom: string; hex: string }> {
+  if (!esObjecte(cos) || typeof cos.nom !== 'string' || typeof cos.hex !== 'string') {
+    return invalid('El color no és vàlid.')
+  }
+  const nou = { nom: cos.nom, hex: cos.hex.toUpperCase() }
+  const error = errorColorNou(nou, existents)
+  if (error) return invalid(error)
+  return { ok: true, dades: nou }
+}
+
 // ---------- Correu ----------
 export const CORREU_MAX = 254
 
@@ -380,4 +638,140 @@ export function errorImatge(tipus: string, mida: number, midaMax: number): strin
   }
   if (mida === 0) return 'La imatge està buida.'
   return null
+}
+
+// ---------- Espectacles ----------
+export const ESPECTACLE_NOM_MAX = 80
+export const ESCENA_NOM_MAX = 60
+export const ESCENES_MAX = 100
+
+export const errorNomEspectacle = (nom: string) =>
+  errorNomText(nom, "El nom de l'espectacle és obligatori.", "El nom de l'espectacle", ESPECTACLE_NOM_MAX)
+
+export const errorNomEscena = (nom: string) =>
+  errorNomText(nom, "El nom de l'escena és obligatori.", "El nom de l'escena", ESCENA_NOM_MAX)
+
+// Comprova les escenes d'un espectacle: que no n'hi hagi massa, que tinguin nom i que no se'n repeteixi cap
+// (sense mirar majúscules ni accents)
+export function errorEscenes(escenes: { nom: string }[]): string | null {
+  if (escenes.length > ESCENES_MAX) return `Un espectacle no pot tenir més de ${ESCENES_MAX} escenes.`
+  for (let i = 0; i < escenes.length; i++) {
+    const err = errorNomEscena(escenes[i].nom)
+    if (err) return err
+    if (escenes.slice(0, i).some((e) => mateixNom(e.nom, escenes[i].nom))) {
+      return `Hi ha dues escenes que es diuen «${escenes[i].nom}».`
+    }
+  }
+  return null
+}
+
+// Comprova el cos d'un POST o PUT d'un espectacle. Les escenes amb id han de ser de les que ja té
+// l'espectacle (existents), i l'ordre és el de la llista.
+export function validaEspectacle(cos: unknown, existents: EscenaDto[]): Resultat<EspectacleDadesDto> {
+  if (!esObjecte(cos) || !Array.isArray(cos.escenes)) return invalid('Dades no vàlides.')
+
+  const nom = cos.nom
+  const descripcio = cos.descripcio === undefined || cos.descripcio === null ? '' : cos.descripcio
+  const anyEstrena = cos.anyEstrena
+  const mes = enterOpcional(cos.mesEstrena)
+  const dia = enterOpcional(cos.diaEstrena)
+  if (typeof nom !== 'string') return invalid("Falta el nom de l'espectacle.")
+  if (typeof descripcio !== 'string') return invalid('La descripció no és vàlida.')
+  if (typeof anyEstrena !== 'number') return invalid("Falta l'any d'estrena.")
+  if (mes === undefined || dia === undefined) return invalid("La data d'estrena no és vàlida.")
+
+  const escenes: EspectacleDadesDto['escenes'] = []
+  const idsVistos = new Set<number>()
+  for (const e of cos.escenes) {
+    if (!esObjecte(e) || typeof e.nom !== 'string') return invalid('Alguna escena no és vàlida.')
+    if (e.id === null || e.id === undefined) {
+      escenes.push({ id: null, nom: e.nom })
+      continue
+    }
+    const vella = typeof e.id === 'number' ? existents.find((x) => x.id === e.id) : undefined
+    if (!vella || idsVistos.has(vella.id)) return invalid('Alguna escena no és vàlida.')
+    idsVistos.add(vella.id)
+    escenes.push({ id: vella.id, nom: e.nom })
+  }
+
+  const error =
+    errorNomEspectacle(nom) ??
+    errorDataEstrena(anyEstrena, mes, dia) ??
+    errorDescripcio(descripcio) ??
+    errorEscenes(escenes)
+  if (error) return invalid(error)
+
+  return {
+    ok: true,
+    dades: { nom, descripcio: descripcio.trim(), anyEstrena, mesEstrena: mes, diaEstrena: dia, escenes },
+  }
+}
+
+// ---------- Actuacions ----------
+export const ACTUACIO_NOM_MAX = 80
+
+export const errorNomActuacio = (nom: string) =>
+  errorNomText(nom, "El nom de l'actuació és obligatori.", "El nom de l'actuació", ACTUACIO_NOM_MAX)
+
+// Passa dia, mes i any a una data AAAA-MM-DD. Retorna null si no és una data que existeixi.
+export function dataAAAAMMDD(dia: number | null, mes: number | null, any: number | null): string | null {
+  if (dia === null || mes === null || any === null) return null
+  if (![dia, mes, any].every(Number.isInteger) || any < ANY_MIN || any > 9999 || mes < 1 || mes > 12) return null
+  if (dia < 1 || dia > new Date(Date.UTC(any, mes, 0)).getUTCDate()) return null
+  return `${any}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
+}
+
+// El primer dia que pot ser l'estrena d'un espectacle (si no se'n sap el dia o el mes, el primer possible)
+export function primerDiaEstrena(any: number, mes: number | null, dia: number | null): string {
+  return `${any}-${String(mes ?? 1).padStart(2, '0')}-${String(dia ?? 1).padStart(2, '0')}`
+}
+
+// La data d'una actuació és obligatòria i sencera, i no pot ser abans de l'estrena de l'espectacle.
+// desDe és el primer dia de l'estrena (AAAA-MM-DD).
+export function errorDataActuacio(dia: number | null, mes: number | null, any: number | null, desDe: string): string | null {
+  if (dia === null || mes === null || any === null) return 'És obligatori tenir una data.'
+  const data = dataAAAAMMDD(dia, mes, any)
+  if (data === null) return 'Aquesta data no és vàlida.'
+  if (data < desDe) return "No es pot fer una actuació abans de l'estrena."
+  return null
+}
+
+// Comprova el cos d'un POST o PUT d'una actuació. Les escenes han de ser de l'espectacle (escenes), i les
+// persones, intèrprets de l'entitat (interprets). desDe és el primer dia de l'estrena de l'espectacle.
+export function validaActuacio(
+  cos: unknown,
+  escenes: number[],
+  interprets: number[],
+  desDe: string
+): Resultat<ActuacioDadesDto> {
+  if (!esObjecte(cos) || !Array.isArray(cos.escenes) || !Array.isArray(cos.persones)) {
+    return invalid('Dades no vàlides.')
+  }
+  const { nom, data } = cos
+  const copiaDe = enterOpcional(cos.copiaDe)
+  if (typeof nom !== 'string') return invalid("Falta el nom de l'actuació.")
+  if (copiaDe === undefined) return invalid('Dades no vàlides.')
+
+  // La data arriba com a AAAA-MM-DD
+  const parts = typeof data === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(data) : null
+  const [dia, mes, any] = parts ? [Number(parts[3]), Number(parts[2]), Number(parts[1])] : [null, null, null]
+
+  const ids = (llista: unknown[], valids: number[]) =>
+    llista.every((x) => typeof x === 'number' && valids.includes(x)) && new Set(llista).size === llista.length
+  if (!ids(cos.escenes, escenes)) return invalid("Alguna escena no és d'aquest espectacle.")
+  if (!ids(cos.persones, interprets)) return invalid("Alguna persona no és un intèrpret de l'entitat.")
+
+  const error = errorNomActuacio(nom) ?? errorDataActuacio(dia, mes, any, desDe)
+  if (error) return invalid(error)
+
+  return {
+    ok: true,
+    dades: {
+      nom,
+      data: dataAAAAMMDD(dia, mes, any) as string,
+      escenes: cos.escenes as number[],
+      persones: cos.persones as number[],
+      copiaDe,
+    },
+  }
 }

@@ -45,8 +45,15 @@
   border-radius: 4px;
 }
 
+/* Pantalles petites: tot més petit i amb menys marge, perquè la marca i els enllaços hi càpiguen */
 @media (max-width: 600px) {
-  .navbar { left: 1rem; right: 1rem; top: 1rem; padding: 0.9rem 1.4rem; }
+  .landing-navbar { left: 1rem; right: 1rem; top: 1rem; gap: 1rem; padding: 0.9rem 1.4rem; }
   .navbar__links { gap: 1.2rem; }
   .navbar__brand, .navbar__link { font-size: 1rem; }
+}
+
+@media (max-width: 380px) {
+  .landing-navbar { padding: 0.8rem 1.1rem; }
+  .navbar__links { gap: 0.8rem; }
+  .navbar__brand, .navbar__link { font-size: 0.9rem; }
 }
