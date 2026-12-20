@@ -1,0 +1,13 @@
+/* Estils de la pantalla de l'escenari d'una escena (la targeta i la capçalera són les d'editar un espectacle) */
+
+.escena-actuacio { display: flex; flex-direction: column; gap: 1.5rem; }
+
+.escena-actuacio__titol { grid-column: 2; text-align: center; }
+
+.escena-actuacio__nom {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 3.4rem);
+  font-weight: 400;
+}
+
+.escena-actuacio__actuacio { margin: 0.2rem 0 0; color: #3d3a36; }

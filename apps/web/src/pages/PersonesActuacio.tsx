@@ -256,11 +256,18 @@ function Edicio() {
     setTriades([]);
   }
 
-  // Treu les persones seleccionades. Confirmar ja és l'acció: es treuen també de l'esborrany, sense haver
-  // de donar a Guardar. Les persones afegides i encara no guardades no hi passen (la fletxa les descarta).
+  // Treu les persones seleccionades. Confirmar ja és l'acció: es treuen també de l'esborrany (i de l'escenari
+  // de totes les escenes), sense haver de donar a Guardar. Les persones afegides i encara no guardades no hi
+  // passen (la fletxa les descarta).
   function esborra() {
     setPersones(persones.filter((p) => !triades.includes(p.perfilId)));
-    actualitza({ persones: esborrany.persones.filter((p) => !triades.includes(p.perfilId)) });
+    actualitza({
+      persones: esborrany.persones.filter((p) => !triades.includes(p.perfilId)),
+      escenes: esborrany.escenes.map((e) => ({
+        ...e,
+        posicions: e.posicions.filter((p) => !triades.includes(p.perfilId)),
+      })),
+    });
     setEsborrant(false);
     deixaDeSeleccionar();
   }

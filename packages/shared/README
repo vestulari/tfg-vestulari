@@ -5,7 +5,8 @@ Codi que comparteixen el frontend i l'API
   els perfils de compressió de les imatges (IMATGE_PERFILS): la mida, la qualitat i el màxim que accepta l'API
   per a cada tipus d'imatge (usuari, entitat i vestuari, de menys a més qualitat)
 - src/validacio.ts: les regles de validació. Les funcions errorXxx() retornen el missatge d'error, o null
-  si està tot bé. validaEntitatNova() mira el cos sencer d'una petició.
+  si està tot bé. validaEntitatNova() mira el cos sencer d'una petició. També hi ha les mides de l'escenari
+  (coordenades de 0 a 1000 i la mida de cada persona) i esSolapen(), que diu si dues persones es trepitgen.
 
 Les regles són les mateixes als dos costats: el frontend les fa servir per avisar l'usuari, i l'API per no
 fiar-se del que li arriba. Si canvia una regla, només s'ha de canviar aquí.

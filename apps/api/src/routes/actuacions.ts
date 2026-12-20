@@ -25,25 +25,24 @@ async function espectacle(c: Context<Env>): Promise<EspectacleDetallDto | null> 
 // Llegeix l'id de l'actuació de la URL. Si no és vàlid, retorna null.
 const idActuacio = (c: Context<Env>) => llegeixId(c.req.param('actuacioId') ?? '')
 
-// Valida el cos d'una actuació amb les escenes de l'espectacle, els intèrprets de l'entitat i l'estrena
+// Valida el cos d'una actuació (amb l'escenari de cada escena) amb les escenes de l'espectacle, els intèrprets
+// de l'entitat i l'estrena
 async function llegeixActuacio(c: Context<Env>, e: EspectacleDetallDto) {
   const cos = await llegeixCos(c)
   if (cos === undefined) return { ok: false as const, error: 'Cos de la petició no vàlid' }
 
-  const interprets = (await perfilRepo.llista(c.get('sql'), c.get('entitat').id))
-    .filter((p) => p.esInterpret)
-    .map((p) => p.id)
+  const interprets = (await perfilRepo.llista(c.get('sql'), c.get('entitat').id)).filter((p) => p.esInterpret)
   const r = validaActuacio(
     cos,
-    e.escenes.map((s) => s.id),
+    e.escenes,
     interprets,
     primerDiaEstrena(e.anyEstrena, e.mesEstrena, e.diaEstrena)
   )
   return r.ok ? { ok: true as const, dades: r.dades } : { ok: false as const, error: r.error }
 }
 
-// Crea una actuació amb les escenes i les persones (només administradors). Si es crea a partir d'una altra
-// del mateix espectacle (copiaDe), se'n copien també les posicions i els figurins. Retorna l'actuació creada.
+// Crea una actuació amb les escenes (i on és cadascú a l'escenari) i les persones (només administradors).
+// Si es crea a partir d'una altra del mateix espectacle (copiaDe), se'n copien també els figurins. Retorna l'actuació creada.
 actuacions.post('/', nomesAdmin, async (c) => {
   const e = await espectacle(c)
   if (!e) return c.json({ error: ESPECTACLE_NO_TROBAT }, 404)
@@ -71,8 +70,8 @@ actuacions.get('/:actuacioId', async (c) => {
   return actuacio ? c.json(actuacio) : c.json({ error: NO_TROBADA }, 404)
 })
 
-// Desa una actuació sencera (només administradors). Les escenes que es treuen perden les posicions i els
-// figurins, i les persones que es treuen surten de totes les escenes. Retorna l'actuació ja desada.
+// Desa una actuació sencera, amb l'escenari de cada escena (només administradors). Les escenes que es treuen
+// perden les posicions i els figurins, i qui ja no és a l'escenari d'una escena en perd el figurí. Retorna l'actuació ja desada.
 actuacions.put('/:actuacioId', nomesAdmin, async (c) => {
   const e = await espectacle(c)
   if (!e) return c.json({ error: ESPECTACLE_NO_TROBAT }, 404)

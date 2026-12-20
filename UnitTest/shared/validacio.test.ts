@@ -1,6 +1,7 @@
 // Tests de les regles de validació compartides entre la web i l'API (packages/shared/src/validacio.ts).
 
 import { describe, expect, it } from 'vitest'
+import * as v from '@tfg-vestulari/shared'
 import {
   ACTUACIO_NOM_MAX,
   ATRIBUTS_MAX,
@@ -524,23 +525,69 @@ describe('actuacions', () => {
     expect(errorDataActuacio(1, 1, 2025, '2026-01-01')).toBe("No es pot fer una actuació abans de l'estrena.")
     expect(errorDataActuacio(1, 1, 2026, '2026-01-01')).toBeNull()
   })
-  it('validaActuacio retorna les dades netes', () => {
-    expect(validaActuacio({ nom: 'Festa', data: '2026-06-01', escenes: [1], persones: [5], copiaDe: 3 }, [1, 2], [5], '2026-01-01')).toEqual({
+  const escenes = [{ id: 1, nom: 'Jota' }, { id: 2, nom: 'Final' }]
+  const interprets = [{ id: 5, nom: 'Anna' }, { id: 6, nom: 'Pau' }]
+  const escena = (escenaId: number, posicions: unknown[] = []) => ({ escenaId, posicions })
+
+  it('validaActuacio retorna les dades netes (amb les posicions de cada escena)', () => {
+    const cos = { nom: 'Festa', data: '2026-06-01', escenes: [escena(1, [{ perfilId: 5, x: 500, y: 500, z: 1 }])], persones: [5], copiaDe: 3 }
+    expect(validaActuacio(cos, escenes, interprets, '2026-01-01')).toEqual({
       ok: true,
-      dades: { nom: 'Festa', data: '2026-06-01', escenes: [1], persones: [5], copiaDe: 3 },
+      dades: { nom: 'Festa', data: '2026-06-01', escenes: [escena(1, [{ perfilId: 5, x: 500, y: 500 }])], persones: [5], copiaDe: 3 },
     })
   })
   it('validaActuacio rebutja dades mal formades', () => {
-    const bo = { nom: 'Festa', data: '2026-06-01', escenes: [1], persones: [5] }
-    const v = (cos: unknown) => validaActuacio(cos, [1], [5], '2026-01-01')
+    const bo = { nom: 'Festa', data: '2026-06-01', escenes: [escena(1)], persones: [5] }
+    const v = (cos: unknown) => validaActuacio(cos, escenes, interprets, '2026-01-01')
     expect(v({ nom: 'x' })).toEqual({ ok: false, error: 'Dades no vàlides.' })
     expect(v({ ...bo, nom: 1 })).toEqual({ ok: false, error: "Falta el nom de l'actuació." })
     expect(v({ ...bo, copiaDe: 'x' })).toEqual({ ok: false, error: 'Dades no vàlides.' })
-    expect(v({ ...bo, escenes: [2] })).toEqual({ ok: false, error: "Alguna escena no és d'aquest espectacle." })
-    expect(v({ ...bo, escenes: [1, 1] })).toEqual({ ok: false, error: "Alguna escena no és d'aquest espectacle." })
+    expect(v({ ...bo, escenes: [1] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [{ escenaId: '1', posicions: [] }] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [{ escenaId: 1 }] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [escena(1, [{ perfilId: 5, x: 1.5, y: 500 }])] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [escena(1, [null])] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [escena(3)] })).toEqual({ ok: false, error: "Alguna escena no és d'aquest espectacle." })
+    expect(v({ ...bo, escenes: [escena(1), escena(1)] })).toEqual({ ok: false, error: "Alguna escena no és d'aquest espectacle." })
     expect(v({ ...bo, persones: ['5'] })).toEqual({ ok: false, error: "Alguna persona no és un intèrpret de l'entitat." })
     expect(v({ ...bo, data: '01/06/2026' })).toEqual({ ok: false, error: 'És obligatori tenir una data.' })
     expect(v({ ...bo, data: 3 })).toEqual({ ok: false, error: 'És obligatori tenir una data.' })
     expect(v({ ...bo, nom: '' }).ok).toBe(false)
+  })
+  it("validaActuacio comprova l'escenari de cada escena", () => {
+    const v = (posicions: unknown[]) =>
+      validaActuacio({ nom: 'Festa', data: '2026-06-01', escenes: [escena(1), escena(2, posicions)], persones: [5, 6] }, escenes, interprets, '2026-01-01')
+    expect(v([{ perfilId: 7, x: 500, y: 500 }])).toEqual({ ok: false, error: "A l'escenari hi ha alguna persona que no actua en aquesta actuació." })
+    expect(v([{ perfilId: 5, x: 500, y: 500 }, { perfilId: 6, x: 520, y: 500 }])).toEqual({
+      ok: false,
+      error: "Anna i Pau estan una sobre l'altra a l'escena «Final».",
+    })
+    expect(v([{ perfilId: 5, x: 0, y: 500 }])).toEqual({ ok: false, error: "Anna queda fora de l'escenari a l'escena «Final»." })
+    expect(v([{ perfilId: 5, x: 500, y: 500 }, { perfilId: 6, x: 600, y: 500 }]).ok).toBe(true)
+  })
+})
+
+describe("l'escenari", () => {
+  it('dins de l\'escenari: el requadre de la persona sencer', () => {
+    expect(v.dinsEscenari({ x: v.X_MIN, y: v.Y_MIN })).toBe(true)
+    expect(v.dinsEscenari({ x: v.X_MAX, y: v.Y_MAX })).toBe(true)
+    expect(v.dinsEscenari({ x: v.X_MIN - 1, y: 500 })).toBe(false)
+    expect(v.dinsEscenari({ x: 500, y: v.Y_MAX + 1 })).toBe(false)
+  })
+
+  it('dues persones se solapen si els requadres es trepitgen (tocar-se pels costats no)', () => {
+    expect(v.esSolapen({ x: 500, y: 500 }, { x: 599, y: 500 })).toBe(true)
+    expect(v.esSolapen({ x: 500, y: 500 }, { x: 600, y: 500 })).toBe(false)
+    expect(v.esSolapen({ x: 500, y: 500 }, { x: 500, y: 700 })).toBe(false)
+    expect(v.esSolapen({ x: 500, y: 500 }, { x: 550, y: 650 })).toBe(true)
+  })
+
+  it('errorPosicions: repetits, fora i solapats, amb el nom (o "Una persona")', () => {
+    const noms = new Map([[3, 'Anna'], [4, 'Pau']])
+    expect(v.errorPosicions([{ perfilId: 3, x: 500, y: 500 }, { perfilId: 4, x: 700, y: 500 }], noms)).toBeNull()
+    expect(v.errorPosicions([{ perfilId: 3, x: 500, y: 500 }, { perfilId: 3, x: 700, y: 500 }], noms)).toBe("Anna surt dos cops a l'escenari.")
+    expect(v.errorPosicions([{ perfilId: 3, x: 0, y: 500 }], noms)).toBe("Anna queda fora de l'escenari.")
+    expect(v.errorPosicions([{ perfilId: 3, x: 500, y: 500 }, { perfilId: 4, x: 520, y: 500 }], noms)).toBe("Anna i Pau estan una sobre l'altra.")
+    expect(v.errorPosicions([{ perfilId: 9, x: 0, y: 0 }])).toBe("Una persona queda fora de l'escenari.")
   })
 })

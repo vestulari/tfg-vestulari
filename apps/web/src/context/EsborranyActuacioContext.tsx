@@ -1,5 +1,5 @@
-// Esborrany d'una actuació mentre es crea o s'edita. El formulari i la pantalla de persones el comparteixen,
-// i no es desa res a l'API fins que es dona a Guardar al formulari.
+// Esborrany d'una actuació mentre es crea o s'edita. El formulari, la pantalla de persones i l'escenari de
+// cada escena el comparteixen, i no es desa res a l'API fins que es dona a Guardar al formulari.
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Outlet, useParams, useSearchParams } from "react-router-dom";
@@ -38,6 +38,8 @@ type Valor = {
   // On són el formulari i la pantalla de persones, i on es torna en sortir sense desar
   rutaFormulari: string;
   rutaPersones: string;
+  // On és l'escenari d'una escena de l'esborrany
+  rutaEscena: (escenaId: number) => string;
   rutaSortida: string;
 };
 
@@ -119,6 +121,7 @@ export function EsborranyActuacioLayout() {
     actualitza: (parcial) => setEsborrany((e) => ({ ...e, ...parcial })),
     rutaFormulari,
     rutaPersones: `${rutaFormulari}/persones`,
+    rutaEscena: (escenaId) => `${rutaFormulari}/escenes/${escenaId}`,
     rutaSortida: id !== null ? `${base}/actuacions/${id}` : base,
   };
 

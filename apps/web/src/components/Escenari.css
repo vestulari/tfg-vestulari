@@ -1,0 +1,145 @@
+/* Estils de l'escenari d'una escena: el requadre amb les persones, el públic a baix i la llista del costat */
+
+.escenari {
+  display: grid;
+  grid-template-columns: 1fr 17rem;
+  align-items: start;
+  gap: 2rem;
+}
+
+/* Només per mirar: sense la llista, l'escenari ocupa tot l'ample */
+.escenari--lectura { grid-template-columns: 1fr; }
+
+.escenari__columna { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+
+/* El doble d'ample que d'alt, com les coordenades. container-type fa que els noms creixin amb l'escenari. */
+.escenari__taula {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  border-radius: 2rem;
+  background: #fff;
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+/* El públic, a la vora de baix de l'escenari */
+.escenari__public {
+  margin: 0;
+  padding: 0.35rem;
+  border-radius: 999px;
+  background: #dce6f2;
+  color: #3d3a36;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Una persona a l'escenari: la posició i la mida les posa el component, en percentatges */
+.escenari__fitxa {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  box-sizing: border-box;
+  padding: 0.3em;
+  border: 2px solid transparent;
+  border-radius: 1.4em;
+  background: #e9e9e9;
+  color: #111;
+  font: inherit;
+  font-size: 1.3cqw; /* MIDA_LLETRA de la fitxa (10% de l'amplada) */
+  touch-action: none;
+  user-select: none;
+}
+
+.escenari__fitxa--mobil { cursor: grab; }
+.escenari__fitxa--mobil:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.escenari__fitxa--origen { opacity: 0.35; }
+
+/* La persona que segueix el punter mentre s'arrossega */
+.escenari__fitxa--fantasma {
+  position: fixed;
+  z-index: 50;
+  border-color: var(--blue);
+  box-shadow: 0 0.5rem 1.2rem rgba(0, 0, 0, 0.2);
+  cursor: grabbing;
+  pointer-events: none;
+}
+
+.escenari__fitxa--ocupat { border-color: var(--red); background: #fde7ea; }
+
+.escenari__fitxa .escenari__icona { width: 55%; height: auto; }
+
+.escenari__nom {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La llista de les persones que actuen */
+.escenari__persones {
+  padding: 1.2rem 1rem 1.5rem;
+  border-radius: 2rem;
+  background: #fff;
+}
+
+.escenari__titol { margin: 0 0 1rem; font-size: 1rem; font-weight: 700; text-align: center; }
+.escenari__buit { margin: 0; color: #3d3a36; text-align: center; }
+.escenari__columna .escenari__buit { margin-top: 0.5rem; }
+
+.escenari__llista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.escenari__persona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.6rem 0.4rem 0.8rem;
+  border: 0;
+  border-radius: 1.6rem;
+  background: #e9e9e9;
+  color: #111;
+  font: inherit;
+  font-size: 0.8rem;
+  touch-action: none;
+  user-select: none;
+}
+
+button.escenari__persona { cursor: grab; }
+button.escenari__persona:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* Qui ja és a l'escenari surt en gris clar i no es pot tornar a posar */
+.escenari__persona--dalt { color: #aaa; }
+button.escenari__persona--dalt { cursor: default; }
+
+.escenari__persona .escenari__icona { width: 3.5rem; height: auto; }
+
+.escenari__ajuda { grid-column: 1 / -1; margin: 0; color: #3d3a36; font-size: 0.85rem; }
+
+/* Només per als lectors de pantalla */
+.escenari__anunci {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 800px) {
+  .escenari { grid-template-columns: 1fr; }
+  .escenari__fitxa { border-radius: 0.8em; }
+}
