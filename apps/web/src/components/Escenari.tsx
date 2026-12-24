@@ -1,9 +1,10 @@
 // L'escenari d'una escena: el requadre on hi ha col·locades les persones, amb el públic a baix. Si és
 // editable, al costat hi ha la llista de les persones que actuen, que s'arrosseguen de la llista a l'escenari,
 // s'hi mouen, i se'n treuen arrossegant-les fora. També es pot fer tot amb el teclat. Si només es mira, només
-// hi ha l'escenari.
+// hi ha l'escenari. Clicant una persona de l'escenari se selecciona, i al costat surt el panell que hi posi
+// qui el fa servir (el seu vestuari).
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import {
   FITXA_ALT,
   FITXA_AMPLE,
@@ -20,6 +21,11 @@ type Props = {
   posicions: PosicioEscenariDto[];
   editable: boolean;
   onCanvi?: (posicions: PosicioEscenariDto[]) => void;
+  // La persona seleccionada (amb la vora blava) i què passa en seleccionar-ne una (null: cap)
+  seleccionat?: number | null;
+  onSelecciona?: (perfilId: number | null) => void;
+  // El que surt al costat de l'escenari mentre hi ha algú seleccionat (en lloc de la llista de persones)
+  panell?: ReactNode;
 };
 
 // El que es fa mentre s'arrossega una persona. off és on s'ha agafat (respecte de la cantonada de la
@@ -53,7 +59,7 @@ const percentatge = (v: number) => `${v / (ESCENARI_MIDA / 100)}%`;
 // llista d'escenes. En deixar anar dins de l'escenari, la persona s'hi posa si el lloc és lliure (si no,
 // torna on era); fora de l'escenari, se'n treu. Un clic (sense arrossegar) a la llista la posa al lloc
 // lliure més a prop del centre.
-export default function Escenari({ persones, posicions, editable, onCanvi }: Props) {
+export default function Escenari({ persones, posicions, editable, onCanvi, seleccionat = null, onSelecciona, panell }: Props) {
   const escenariRef = useRef<HTMLDivElement>(null);
   const fitxes = useRef(new Map<number, HTMLButtonElement>());
   const llista = useRef(new Map<number, HTMLButtonElement>());
@@ -76,16 +82,25 @@ export default function Escenari({ persones, posicions, editable, onCanvi }: Pro
     setFocus(null);
   }, [focus]);
 
-  // Posa (o mou) una persona en un lloc de l'escenari
+  // Posa (o mou) una persona en un lloc de l'escenari. Si ja hi era, conserva el seu figurí; si és nova,
+  // hi arriba sense vestuari.
   function posa(perfilId: number, p: { x: number; y: number }) {
+    const actual = actuals.current.posicions.find((q) => q.perfilId === perfilId);
     const altres = actuals.current.posicions.filter((q) => q.perfilId !== perfilId);
-    onCanvi?.([...altres, { perfilId, ...p }]);
+    onCanvi?.([...altres, { perfilId, peces: [], descripcio: "", ...actual, ...p }]);
   }
 
-  // Treu una persona de l'escenari
+  // Treu una persona de l'escenari (si estava seleccionada, ja no ho està)
   function treu(perfilId: number) {
     onCanvi?.(actuals.current.posicions.filter((q) => q.perfilId !== perfilId));
+    if (perfilId === seleccionat) onSelecciona?.(null);
     setAnunci(`${nomDe(perfilId)} ja no és a l'escenari.`);
+  }
+
+  // Un clic (o Enter) a una persona de l'escenari la selecciona; el clic que ve després d'arrossegar, no
+  function selecciona(perfilId: number) {
+    if (ignoraClic.current) return;
+    onSelecciona?.(perfilId);
   }
 
   // On quedaria la persona que s'arrossega si es deixés anar ara (null si el punter és fora de l'escenari)
@@ -210,10 +225,12 @@ export default function Escenari({ persones, posicions, editable, onCanvi }: Pro
   }
 
   const desti = arrossegant?.mogut ? onQuedaria(arrossegant) : null;
+  const seleccionable = editable || onSelecciona !== undefined;
+  const ambPanell = seleccionat !== null && panell !== undefined;
   const ocupat = arrossegant && desti ? !lliure(desti, arrossegant.perfilId, posicions) : false;
 
   return (
-    <div className={`escenari${editable ? "" : " escenari--lectura"}`}>
+    <div className={`escenari${editable || ambPanell ? "" : " escenari--lectura"}`}>
       <div className="escenari__columna">
         <div
           ref={escenariRef}
@@ -221,6 +238,10 @@ export default function Escenari({ persones, posicions, editable, onCanvi }: Pro
           role="group"
           aria-label="Escenari (el públic és a baix)"
           aria-describedby={editable ? "escenari-ajuda" : undefined}
+          onClick={(e) => {
+            // Un clic a un lloc buit de l'escenari treu la selecció (el que ve després d'arrossegar, no)
+            if (e.target === e.currentTarget && !ignoraClic.current) onSelecciona?.(null);
+          }}
         >
           {visibles.map((p) => {
             const estil = {
@@ -235,7 +256,7 @@ export default function Escenari({ persones, posicions, editable, onCanvi }: Pro
                 <span className="escenari__nom">{nomDe(p.perfilId)}</span>
               </>
             );
-            if (!editable) {
+            if (!seleccionable) {
               return (
                 <span key={p.perfilId} className="escenari__fitxa" style={estil}>
                   {contingut}
@@ -243,6 +264,12 @@ export default function Escenari({ persones, posicions, editable, onCanvi }: Pro
               );
             }
             const enMoviment = arrossegant?.mogut && arrossegant.perfilId === p.perfilId;
+            const classes = [
+              "escenari__fitxa",
+              editable ? "escenari__fitxa--mobil" : "escenari__fitxa--clicable",
+              enMoviment ? "escenari__fitxa--origen" : "",
+              p.perfilId === seleccionat ? "escenari__fitxa--seleccionada" : "",
+            ];
             return (
               <button
                 key={p.perfilId}
@@ -251,10 +278,12 @@ export default function Escenari({ persones, posicions, editable, onCanvi }: Pro
                   else fitxes.current.delete(p.perfilId);
                 }}
                 type="button"
-                className={`escenari__fitxa escenari__fitxa--mobil${enMoviment ? " escenari__fitxa--origen" : ""}`}
+                className={classes.filter(Boolean).join(" ")}
                 style={estil}
-                onPointerDown={(e) => comenca(e, p.perfilId, "escenari")}
-                onKeyDown={(e) => onTecla(e, p)}
+                aria-pressed={onSelecciona ? p.perfilId === seleccionat : undefined}
+                onPointerDown={editable ? (e) => comenca(e, p.perfilId, "escenari") : undefined}
+                onKeyDown={editable ? (e) => onTecla(e, p) : undefined}
+                onClick={() => selecciona(p.perfilId)}
               >
                 {contingut}
               </button>
@@ -267,7 +296,9 @@ export default function Escenari({ persones, posicions, editable, onCanvi }: Pro
         )}
       </div>
 
-      {editable && (
+      {ambPanell && <div className="escenari__panell">{panell}</div>}
+
+      {editable && !ambPanell && (
         <section className="escenari__persones" aria-labelledby="escenari-titol-persones">
           <h2 id="escenari-titol-persones" className="escenari__titol">Persones que hi participen</h2>
           {persones.length === 0 ? (
@@ -305,8 +336,9 @@ export default function Escenari({ persones, posicions, editable, onCanvi }: Pro
 
       {editable && (
         <p id="escenari-ajuda" className="escenari__ajuda">
-          Arrossega les persones de la llista a l'escenari, i fora de l'escenari per treure-les. Amb el teclat,
-          Enter a la llista posa la persona a l'escenari, les fletxes la mouen i Supr la treu.
+          Arrossega les persones de la llista a l'escenari, i fora de l'escenari per treure-les. Clica una persona
+          de l'escenari per veure i editar el seu vestuari. Amb el teclat, Enter a la llista posa la persona a
+          l'escenari, les fletxes la mouen i Supr la treu.
         </p>
       )}
       <p className="escenari__anunci" role="status" aria-live="polite">{anunci}</p>

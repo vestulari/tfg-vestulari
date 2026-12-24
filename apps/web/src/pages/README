@@ -53,9 +53,12 @@ Cada pantalla té la seva ruta, i les rutes estan definides a index.tsx:
   persones que actuen i les escenes amb quantes persones hi ha a l'escenari (cadascuna porta al seu escenari).
   Al menú ⋯, editar o eliminar (admins).
 - EscenaActuacio (.../escenes/:escenaId): l'escenari d'una escena (component Escenari). Des del detall de
-  l'actuació només es mira (tothom). Dins de l'esborrany (.../nova/escenes/:escenaId i .../editar/escenes/:escenaId)
-  s'hi arrosseguen les persones, i Guardar torna al formulari amb els canvis, que es desen amb l'actuació.
-  Sortir amb la fletxa amb canvis sense guardar pregunta abans.
+  l'actuació només es mira (tothom): clicant una persona se'n veu el vestuari (VestuariPersona), i cada peça porta
+  a la seva fitxa. Dins de l'esborrany (.../nova/escenes/:escenaId i .../editar/escenes/:escenaId) s'hi
+  arrosseguen les persones, i clicant-ne una se'n veu el vestuari amb el botó "Editar vestuari", que obre
+  EditaVestuari a la mateixa pantalla. Una peça no es pot compartir dins d'una escena: al vestuari disponible
+  només hi surten les que no porta ningú. Guardar torna al formulari amb els canvis (posicions i vestuari), que es
+  desen amb l'actuació. Sortir amb la fletxa amb canvis sense guardar pregunta abans.
 - EditaActuacio (.../actuacions/nova, amb ?de=id per copiar-ne una, i .../:actuacioId/editar, només admins): el nom,
   la data, les persones i les escenes (cadascuna porta al seu escenari). Treballa sobre l'esborrany
   d'EsborranyActuacioContext i ho desa tot a Guardar.

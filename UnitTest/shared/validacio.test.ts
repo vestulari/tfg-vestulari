@@ -528,12 +528,27 @@ describe('actuacions', () => {
   const escenes = [{ id: 1, nom: 'Jota' }, { id: 2, nom: 'Final' }]
   const interprets = [{ id: 5, nom: 'Anna' }, { id: 6, nom: 'Pau' }]
   const escena = (escenaId: number, posicions: unknown[] = []) => ({ escenaId, posicions })
+  // Una posició amb el figurí buit (es pot canviar el que calgui)
+  const pos = (perfilId: number, x: number, y: number, figuri: object = {}) => ({ perfilId, x, y, peces: [], descripcio: '', ...figuri })
+  const peces = [{ id: 20, nom: 'Faldilla' }, { id: 21, nom: 'Mocador' }]
 
   it('validaActuacio retorna les dades netes (amb les posicions de cada escena)', () => {
-    const cos = { nom: 'Festa', data: '2026-06-01', escenes: [escena(1, [{ perfilId: 5, x: 500, y: 500, z: 1 }])], persones: [5], copiaDe: 3 }
-    expect(validaActuacio(cos, escenes, interprets, '2026-01-01')).toEqual({
+    const cos = {
+      nom: 'Festa',
+      data: '2026-06-01',
+      escenes: [escena(1, [{ ...pos(5, 500, 500, { peces: [20], descripcio: '  Amb barretina ' }), z: 1 }])],
+      persones: [5],
+      copiaDe: 3,
+    }
+    expect(validaActuacio(cos, escenes, interprets, '2026-01-01', peces)).toEqual({
       ok: true,
-      dades: { nom: 'Festa', data: '2026-06-01', escenes: [escena(1, [{ perfilId: 5, x: 500, y: 500 }])], persones: [5], copiaDe: 3 },
+      dades: {
+        nom: 'Festa',
+        data: '2026-06-01',
+        escenes: [escena(1, [pos(5, 500, 500, { peces: [20], descripcio: 'Amb barretina' })])],
+        persones: [5],
+        copiaDe: 3,
+      },
     })
   })
   it('validaActuacio rebutja dades mal formades', () => {
@@ -545,7 +560,11 @@ describe('actuacions', () => {
     expect(v({ ...bo, escenes: [1] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
     expect(v({ ...bo, escenes: [{ escenaId: '1', posicions: [] }] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
     expect(v({ ...bo, escenes: [{ escenaId: 1 }] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
-    expect(v({ ...bo, escenes: [escena(1, [{ perfilId: 5, x: 1.5, y: 500 }])] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [escena(1, [pos(5, 1.5, 500)])] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [escena(1, [{ perfilId: 5, x: 500, y: 500 }])] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [escena(1, [pos(5, 500, 500, { peces: ['20'] })])] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [escena(1, [pos(5, 500, 500, { peces: 20 })])] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v({ ...bo, escenes: [escena(1, [pos(5, 500, 500, { descripcio: null })])] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
     expect(v({ ...bo, escenes: [escena(1, [null])] })).toEqual({ ok: false, error: 'Dades no vàlides.' })
     expect(v({ ...bo, escenes: [escena(3)] })).toEqual({ ok: false, error: "Alguna escena no és d'aquest espectacle." })
     expect(v({ ...bo, escenes: [escena(1), escena(1)] })).toEqual({ ok: false, error: "Alguna escena no és d'aquest espectacle." })
@@ -556,14 +575,37 @@ describe('actuacions', () => {
   })
   it("validaActuacio comprova l'escenari de cada escena", () => {
     const v = (posicions: unknown[]) =>
-      validaActuacio({ nom: 'Festa', data: '2026-06-01', escenes: [escena(1), escena(2, posicions)], persones: [5, 6] }, escenes, interprets, '2026-01-01')
-    expect(v([{ perfilId: 7, x: 500, y: 500 }])).toEqual({ ok: false, error: "A l'escenari hi ha alguna persona que no actua en aquesta actuació." })
-    expect(v([{ perfilId: 5, x: 500, y: 500 }, { perfilId: 6, x: 520, y: 500 }])).toEqual({
+      validaActuacio({ nom: 'Festa', data: '2026-06-01', escenes: [escena(1), escena(2, posicions)], persones: [5, 6] }, escenes, interprets, '2026-01-01', peces)
+    expect(v([pos(7, 500, 500)])).toEqual({ ok: false, error: "A l'escenari hi ha alguna persona que no actua en aquesta actuació." })
+    expect(v([pos(5, 500, 500), pos(6, 520, 500)])).toEqual({
       ok: false,
       error: "Anna i Pau estan una sobre l'altra a l'escena «Final».",
     })
-    expect(v([{ perfilId: 5, x: 0, y: 500 }])).toEqual({ ok: false, error: "Anna queda fora de l'escenari a l'escena «Final»." })
-    expect(v([{ perfilId: 5, x: 500, y: 500 }, { perfilId: 6, x: 600, y: 500 }]).ok).toBe(true)
+    expect(v([pos(5, 0, 500)])).toEqual({ ok: false, error: "Anna queda fora de l'escenari a l'escena «Final»." })
+    expect(v([pos(5, 500, 500), pos(6, 600, 500)]).ok).toBe(true)
+  })
+  it('validaActuacio comprova el vestuari de cada escena (una peça no es comparteix dins d\'una escena)', () => {
+    const v = (posicions: unknown[]) =>
+      validaActuacio({ nom: 'Festa', data: '2026-06-01', escenes: [escena(1), escena(2, posicions)], persones: [5, 6] }, escenes, interprets, '2026-01-01', peces)
+    expect(v([pos(5, 500, 500, { peces: [99] })])).toEqual({ ok: false, error: "Alguna peça no és del vestuari de l'entitat." })
+    expect(v([pos(5, 500, 500, { peces: [20] }), pos(6, 700, 500, { peces: [20] })])).toEqual({
+      ok: false,
+      error: "«Faldilla» la porten Anna i Pau a l'escena «Final».",
+    })
+    expect(v([pos(5, 500, 500, { peces: [20, 21] }), pos(6, 700, 500, { peces: [] , descripcio: 'Res' })]).ok).toBe(true)
+    // La mateixa peça en escenes diferents sí que es pot
+    const duesEscenes = validaActuacio(
+      { nom: 'Festa', data: '2026-06-01', escenes: [escena(1, [pos(5, 500, 500, { peces: [20] })]), escena(2, [pos(6, 500, 500, { peces: [20] })])], persones: [5, 6] },
+      escenes,
+      interprets,
+      '2026-01-01',
+      peces
+    )
+    expect(duesEscenes.ok).toBe(true)
+    // Sense inventari, cap peça és de l'entitat
+    expect(
+      validaActuacio({ nom: 'Festa', data: '2026-06-01', escenes: [escena(1, [pos(5, 500, 500, { peces: [20] })])], persones: [5] }, escenes, interprets, '2026-01-01').ok
+    ).toBe(false)
   })
 })
 
@@ -589,5 +631,19 @@ describe("l'escenari", () => {
     expect(v.errorPosicions([{ perfilId: 3, x: 0, y: 500 }], noms)).toBe("Anna queda fora de l'escenari.")
     expect(v.errorPosicions([{ perfilId: 3, x: 500, y: 500 }, { perfilId: 4, x: 520, y: 500 }], noms)).toBe("Anna i Pau estan una sobre l'altra.")
     expect(v.errorPosicions([{ perfilId: 9, x: 0, y: 0 }])).toBe("Una persona queda fora de l'escenari.")
+  })
+
+  it('errorFigurins: peces repetides (a la mateixa persona o entre persones) i descripció massa llarga', () => {
+    const persones = new Map([[3, 'Anna'], [4, 'Pau']])
+    const peces = new Map([[20, 'Faldilla']])
+    const f = (perfilId: number, pecesIds: number[], descripcio = '') => ({ perfilId, peces: pecesIds, descripcio })
+    expect(v.errorFigurins([f(3, [20]), f(4, [21])], persones, peces)).toBeNull()
+    expect(v.errorFigurins([f(3, [20, 20])], persones, peces)).toBe('Anna porta dos cops «Faldilla».')
+    expect(v.errorFigurins([f(3, [20]), f(4, [20])], persones, peces)).toBe('«Faldilla» la porten Anna i Pau.')
+    expect(v.errorFigurins([f(9, [21]), f(8, [21])])).toBe('«una peça» la porten Una persona i Una persona.')
+    expect(v.errorFigurins([f(3, [], 'x'.repeat(v.DESCRIPCIO_MAX))], persones)).toBeNull()
+    expect(v.errorFigurins([f(3, [], 'x'.repeat(v.DESCRIPCIO_MAX + 1))], persones)).toBe(
+      `Anna: la descripció del figurí no pot tenir més de ${v.DESCRIPCIO_MAX} caràcters.`
+    )
   })
 })

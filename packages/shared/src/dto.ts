@@ -233,8 +233,9 @@ export type EspectacleDadesDto = {
 }
 
 // ---------- Actuacions ----------
-// On és una persona a l'escenari d'una escena: x i y són el centre, de 0 a 1000 sobre l'amplada i l'alçada
-export type PosicioEscenariDto = { perfilId: number; x: number; y: number }
+// On és una persona a l'escenari d'una escena (x i y són el centre, de 0 a 1000 sobre l'amplada i l'alçada),
+// i el seu figurí en aquella escena: les peces de roba que porta (ids) i una descripció (buida si no en té)
+export type PosicioEscenariDto = { perfilId: number; x: number; y: number; peces: number[]; descripcio: string }
 
 // Una escena que es fa en una actuació, amb on és cadascuna de les persones que hi ha a l'escenari
 export type ActuacioEscenaDto = { escenaId: number; nom: string; posicions: PosicioEscenariDto[] }
@@ -256,9 +257,9 @@ export type ActuacioDetallDto = {
   persones: PersonaActuacioDto[]
 }
 
-// Les dades d'una actuació quan es crea o es desa: les escenes (amb l'escenari de cadascuna) i els ids dels
-// perfils. copiaDe és l'actuació d'on s'ha copiat (en crear-ne una a partir d'una altra): se'n copien els
-// figurins de les persones que es mantenen a cada escena (les posicions ja arriben a les escenes).
+// Les dades d'una actuació quan es crea o es desa: les escenes (amb l'escenari i els figurins de cadascuna) i
+// els ids dels perfils. copiaDe és l'actuació d'on s'ha copiat (en crear-ne una a partir d'una altra): les
+// posicions i els figurins ja arriben copiats a les escenes, i només es comprova que sigui del mateix espectacle.
 export type ActuacioDadesDto = {
   nom: string
   data: string

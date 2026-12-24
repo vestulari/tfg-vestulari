@@ -1,0 +1,84 @@
+/* Estils de la pantalla d'editar el vestuari d'una persona en una escena. La graella i el peu són els de
+   l'inventari (Vestuari.css); aquí hi ha les pestanyes, la informació del perfil i les caselles. */
+
+.edita-vestuari__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding: 2rem 4rem 0.5rem;
+}
+
+.edita-vestuari__pestanyes { display: flex; flex-wrap: wrap; gap: 1rem; margin-left: auto; }
+
+.edita-vestuari__pestanya {
+  padding: 0.5rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #f1f5fa;
+  color: #111;
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.edita-vestuari__pestanya[aria-pressed="true"] { background: var(--yellow); font-weight: 700; }
+.edita-vestuari__pestanya:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.edita-vestuari__filtres { padding-top: 1rem; }
+
+.edita-vestuari__avis { padding: 1rem 4rem 0 9.5rem; }
+
+.edita-vestuari__contingut { flex: 1; display: flex; flex-direction: column; gap: 2rem; padding: 1rem 4rem 2rem 9.5rem; }
+
+/* La informació del perfil: etiqueta i valor en files */
+.edita-vestuari__camps { display: flex; flex-direction: column; gap: 0.8rem; max-width: 30rem; margin: 0; }
+.edita-vestuari__camp {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  background: #f0f4f9;
+}
+.edita-vestuari__camp dt { font-weight: 700; }
+.edita-vestuari__camp dd { margin: 0; }
+
+.edita-vestuari__peca:hover { background: #f0f4f9; }
+
+/* Les peces lliures es marquen clicant a qualsevol lloc de la targeta */
+.edita-vestuari__tria { cursor: pointer; }
+.edita-vestuari__tria:hover { background: #e3ebf4; }
+.edita-vestuari__tria:has(input:checked) { outline: 3px solid var(--blue); }
+.edita-vestuari__tria input { width: 1.3rem; height: 1.3rem; accent-color: var(--blue); }
+
+.edita-vestuari__treu {
+  padding: 0.35rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #f3d0cc;
+  color: #111;
+  font: inherit;
+  cursor: pointer;
+}
+
+.edita-vestuari__treu:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* El nom de la peça al botó de treure, només per als lectors de pantalla */
+.edita-vestuari__amagat {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.edita-vestuari__descripcio { display: flex; flex-direction: column; gap: 0.5rem; max-width: 40rem; }
+
+@media (max-width: 700px) {
+  .edita-vestuari__barra { padding: 1rem 0.5rem 0.5rem; }
+  .edita-vestuari__pestanyes { margin-left: 0; }
+  .edita-vestuari__contingut,
+  .edita-vestuari__avis { padding: 1rem 0.5rem 2rem; }
+}

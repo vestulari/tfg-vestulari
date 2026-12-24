@@ -22,7 +22,7 @@ vi.mock('@web/lib/fitxaTecnica')
 vi.mock('@web/auth/UsuariProvider', () => ({ useUsuari: vi.fn() }))
 vi.mock('@web/auth/AuthProvider', () => ({ useAuth: vi.fn(), useTancaSessio: vi.fn() }))
 
-// Per defecte: l'usuari ha entrat, és administrador de l'entitat 1 i els catàlegs són buits
+// Per defecte: l'usuari ha entrat, és administrador de l'entitat 1 i els catàlegs (i l'inventari) són buits
 beforeEach(() => {
   vi.mocked(useUsuari).mockReturnValue({ usuari: USUARI, error: false, recarrega: vi.fn(), estableix: vi.fn() })
   vi.mocked(useAuth).mockReturnValue({ user: { email: USUARI.email }, session: {}, loading: false, signOut: vi.fn() } as never)
@@ -31,6 +31,7 @@ beforeEach(() => {
   vi.mocked(entitatApi.plantilla).mockResolvedValue([])
   vi.mocked(vestuariApi.tipus).mockResolvedValue([])
   vi.mocked(vestuariApi.colors).mockResolvedValue([])
+  vi.mocked(vestuariApi.peces).mockResolvedValue([])
   // La càmera: sense pantalla tàctil i sense webcam (TriaImatge obre directament la galeria)
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
   URL.createObjectURL = vi.fn(() => 'blob:previsualitzacio')
