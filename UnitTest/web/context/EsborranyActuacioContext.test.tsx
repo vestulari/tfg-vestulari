@@ -27,7 +27,7 @@ const actuacio: ActuacioDetallDto = {
   espectacleNom: 'Ball',
   nom: 'Festa major',
   data: '2026-08-09',
-  escenes: [{ escenaId: 1, nom: 'Inici', interprets: [10] }],
+  escenes: [{ escenaId: 1, nom: 'Inici', posicions: [{ perfilId: 10, x: 450, y: 500 }] }],
   persones: [{ perfilId: 10, nom: 'Anna' }],
 }
 

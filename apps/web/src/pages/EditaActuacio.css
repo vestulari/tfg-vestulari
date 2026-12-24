@@ -65,7 +65,11 @@
   background: #f8fafc;
 }
 
-.edita-actuacio__nom-escena { flex: 1; overflow-wrap: anywhere; }
+/* El nom de l'escena porta al seu escenari: en passar-hi per sobre canvia de color, sense subratllat */
+.edita-actuacio__nom-escena { flex: 1; overflow-wrap: anywhere; color: inherit; text-decoration: none; }
+.edita-actuacio__nom-escena:hover,
+.edita-actuacio__nom-escena:focus-visible { color: var(--blue); }
+.edita-actuacio__nom-escena:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .edita-actuacio__actuen { flex: none; color: #3d3a36; }
 
 /* Pantalles petites: la data ocupa tota la línia, i a cada escena el nom va a dalt, les persones a sota

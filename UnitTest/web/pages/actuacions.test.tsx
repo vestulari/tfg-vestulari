@@ -33,7 +33,10 @@ const actuacio = (a: Partial<ActuacioDetallDto> = {}): ActuacioDetallDto => ({
   espectacleNom: 'Rondalla',
   nom: 'Festa Major',
   data: '2024-08-05',
-  escenes: [{ escenaId: 1, nom: 'Inici', interprets: [10, 11] }, { escenaId: 3, nom: 'Final', interprets: [10] }] as never,
+  escenes: [
+    { escenaId: 1, nom: 'Inici', posicions: [{ perfilId: 10, x: 450, y: 500 }, { perfilId: 11, x: 550, y: 500 }] },
+    { escenaId: 3, nom: 'Final', posicions: [{ perfilId: 10, x: 450, y: 500 }] },
+  ],
   persones: [{ perfilId: 10, nom: 'Marc' }, { perfilId: 11, nom: 'Anna' }],
   ...a,
 })
@@ -55,6 +58,7 @@ describe('ActuacioDetall', () => {
     expect(screen.getByText('Actuen 2 persones')).toBeInTheDocument()
     expect(screen.getByText('Actua 1 persona')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Torna enrere' })).toHaveAttribute('href', '/entitat/1/espectacles/3')
+    expect(screen.getByRole('link', { name: /Final/ })).toHaveAttribute('href', '/entitat/1/espectacles/3/actuacions/7/escenes/3')
 
     const punts = screen.getByRole('button', { name: 'Més accions' })
     await userEvent.click(punts)
@@ -201,7 +205,7 @@ describe('EditaActuacio', () => {
     expect(actuacioApi.crea).toHaveBeenCalledWith(1, 3, {
       nom: 'Aplec',
       data: '2025-06-01',
-      escenes: [1, 3],
+      escenes: [{ escenaId: 1, posicions: [] }, { escenaId: 3, posicions: [] }],
       persones: [],
       copiaDe: null,
     })
@@ -250,7 +254,7 @@ describe('EditaActuacio', () => {
     await guarda()
     await userEvent.click(within(segur).getByRole('button', { name: 'Guardar' }))
     expect(ubicacio()).toBe('/entitat/1/espectacles/3/actuacions/7')
-    expect(actuacioApi.desa).toHaveBeenCalledWith(1, 3, 7, expect.objectContaining({ escenes: [3] }))
+    expect(actuacioApi.desa).toHaveBeenCalledWith(1, 3, 7, expect.objectContaining({ escenes: [{ escenaId: 3, posicions: [{ perfilId: 10, x: 450, y: 500 }] }] }))
   })
 })
 
@@ -383,5 +387,14 @@ describe('PersonesActuacio', () => {
     await guarda()
     const segur = screen.getByRole('dialog', { name: 'Segur que vols guardar?' })
     expect(within(segur).getByText(/Es trauran de l'actuació Anna\./)).toBeInTheDocument()
+    // També ha sortit de l'escenari de totes les escenes
+    await userEvent.click(within(segur).getByRole('button', { name: 'Guardar' }))
+    expect(actuacioApi.desa).toHaveBeenCalledWith(1, 3, 7, expect.objectContaining({
+      persones: [10],
+      escenes: [
+        { escenaId: 1, posicions: [{ perfilId: 10, x: 450, y: 500 }] },
+        { escenaId: 3, posicions: [{ perfilId: 10, x: 450, y: 500 }] },
+      ],
+    }))
   })
 })

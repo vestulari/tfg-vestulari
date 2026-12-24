@@ -1,5 +1,6 @@
-// Crear o editar una actuació (només administradors): el nom, la data, les persones que actuen i les escenes.
-// Treballa sobre l'esborrany compartit amb la pantalla de persones (EsborranyActuacioContext).
+// Crear o editar una actuació (només administradors): el nom, la data, les persones que actuen i les escenes,
+// cadascuna amb el seu escenari. Treballa sobre l'esborrany compartit amb la pantalla de persones i la de
+// l'escenari (EsborranyActuacioContext).
 
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -35,7 +36,8 @@ const aEnter = (s: string): number | null => (s.trim() === "" ? null : Number(s)
 export default function EditaActuacio() {
   const entitat = useEntitat();
   const navega = useNavigate();
-  const { espectacle, original, copiaDe, esborrany, actualitza, rutaPersones, rutaSortida } = useEsborranyActuacio();
+  const { espectacle, original, copiaDe, esborrany, actualitza, rutaPersones, rutaEscena, rutaSortida } =
+    useEsborranyActuacio();
 
   const [afegint, setAfegint] = useState(false);
   const [perTreure, setPerTreure] = useState<ActuacioEscenaDto | null>(null);
@@ -57,7 +59,7 @@ export default function EditaActuacio() {
     const noves = ids.map((escenaId) => ({
       escenaId,
       nom: espectacle.escenes.find((e) => e.id === escenaId)?.nom ?? "",
-      interprets: [] as number[],
+      posicions: [],
     }));
     canvia({ escenes: [...esborrany.escenes, ...noves].sort((a, b) => ordre(a.escenaId) - ordre(b.escenaId)) });
     setAfegint(false);
@@ -101,7 +103,11 @@ export default function EditaActuacio() {
     const dades = {
       nom: esborrany.nom,
       data: data as string,
-      escenes: esborrany.escenes.map((e) => e.escenaId),
+      // A l'escenari només hi queden les persones que actuen
+      escenes: esborrany.escenes.map((e) => ({
+        escenaId: e.escenaId,
+        posicions: e.posicions.filter((p) => idsPersones.includes(p.perfilId)),
+      })),
       persones: idsPersones,
       copiaDe: copiaDe?.id ?? null,
     };
@@ -212,9 +218,11 @@ export default function EditaActuacio() {
               <ul className="edita-actuacio__escenes">
                 {esborrany.escenes.map((e) => (
                   <li key={e.escenaId} className="edita-actuacio__escena">
-                    <span className="edita-actuacio__nom-escena">{e.nom}</span>
+                    <Link className="edita-actuacio__nom-escena" to={rutaEscena(e.escenaId)}>
+                      {e.nom}
+                    </Link>
                     <span className="edita-actuacio__actuen">
-                      {textPersones(e.interprets.filter((i) => idsPersones.includes(i)).length)}
+                      {textPersones(e.posicions.filter((p) => idsPersones.includes(p.perfilId)).length)}
                     </span>
                     <button
                       type="button"

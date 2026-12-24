@@ -1,14 +1,15 @@
-// Crides SQL a les actuacions d'un espectacle: les escenes que s'hi fan (representacions) i les persones
-// que hi actuen. Les posicions a l'escenari (actua_a) i els figurins encara no tenen pantalla, però
-// es copien en crear una actuació a partir d'una altra, i s'esborren quan es treu una escena o una persona.
+// Crides SQL a les actuacions d'un espectacle: les escenes que s'hi fan (representacions), les persones
+// que hi actuen i on és cadascuna a l'escenari de cada escena (actua_a). Tot es desa amb l'actuació.
+// Els figurins encara no tenen pantalla, però es copien en crear una actuació a partir d'una altra, i
+// s'esborren quan es treu una escena o una persona de l'escenari.
 
-import type { ActuacioDadesDto, ActuacioDetallDto } from '@tfg-vestulari/shared'
+import type { ActuacioDadesDto, ActuacioDetallDto, PosicioEscenariDto } from '@tfg-vestulari/shared'
 import type { TransactionSql } from 'postgres'
 import type { Sql } from '../lib/db'
 
 type Tx = TransactionSql<{}>
 
-// Retorna una actuació amb les escenes (en l'ordre de l'espectacle, i qui hi ha a l'escenari de cadascuna)
+// Retorna una actuació amb les escenes (en l'ordre de l'espectacle, i on és cadascú a l'escenari)
 // i les persones que hi actuen. Retorna null si l'actuació no és d'aquest espectacle.
 export async function detall(sql: Sql, espectacleId: number, id: number): Promise<ActuacioDetallDto | null> {
   const [a] = await sql<{ id: number; nom: string; data: string; espectacle_nom: string }[]>`
@@ -20,11 +21,12 @@ export async function detall(sql: Sql, espectacleId: number, id: number): Promis
   if (!a) return null
 
   const [escenes, persones] = await Promise.all([
-    sql<{ escena_id: number; nom: string; interprets: number[] }[]>`
+    sql<{ escena_id: number; nom: string; posicions: PosicioEscenariDto[] }[]>`
       select r.escena_id,
              e.nom,
-             coalesce(array_agg(aa.interpret_id order by aa.interpret_id)
-                      filter (where aa.interpret_id is not null), '{}') as interprets
+             coalesce(json_agg(json_build_object('perfilId', aa.interpret_id, 'x', aa.posicio_x, 'y', aa.posicio_y)
+                               order by aa.interpret_id)
+                      filter (where aa.id is not null), '[]') as posicions
       from public.representacions r
       join public.escenes e on e.id = r.escena_id
       left join public.actua_a aa on aa.representacio_id = r.id
@@ -47,37 +49,35 @@ export async function detall(sql: Sql, espectacleId: number, id: number): Promis
     espectacleNom: a.espectacle_nom,
     nom: a.nom,
     data: a.data,
-    escenes: escenes.map((e) => ({ escenaId: e.escena_id, nom: e.nom, interprets: [...new Set(e.interprets)] })),
+    escenes: escenes.map((e) => ({ escenaId: e.escena_id, nom: e.nom, posicions: e.posicions })),
     persones: persones.map((p) => ({ perfilId: p.perfil_id, nom: p.nom })),
   }
 }
 
-// Posa les escenes (representacions) i les persones d'una actuació tal com diuen les dades.
-// Les escenes que es treuen s'esborren amb les posicions i els figurins (en cascada), i les persones que
-// es treuen s'esborren també de l'escenari de totes les escenes de l'actuació.
-async function desaEscenesIPersones(tx: Tx, id: number, d: ActuacioDadesDto) {
+// Posa l'escenari d'una representació tal com diuen les posicions. Qui ja hi era només canvia de lloc
+// (manté la fila i, per tant, el figurí), qui és nou s'hi afegeix, i qui no hi és se'n treu (amb el figurí).
+async function desaPosicions(tx: Tx, representacioId: number, posicions: PosicioEscenariDto[]) {
   await tx`
-    delete from public.representacions
-    where actuacio_id = ${id} and not (escena_id = any(${d.escenes}::int[]))
+    delete from public.actua_a
+    where representacio_id = ${representacioId}
+      and not (interpret_id = any(${posicions.map((p) => p.perfilId)}::int[]))
   `
-  for (const escenaId of d.escenes) {
+  for (const p of posicions) {
     await tx`
-      insert into public.representacions (actuacio_id, escena_id)
-      values (${id}, ${escenaId})
-      on conflict (actuacio_id, escena_id) do nothing
+      insert into public.actua_a (representacio_id, interpret_id, posicio_x, posicio_y)
+      values (${representacioId}, ${p.perfilId}, ${p.x}, ${p.y})
+      on conflict (representacio_id, interpret_id)
+      do update set posicio_x = excluded.posicio_x, posicio_y = excluded.posicio_y
     `
   }
+}
 
+// Posa les persones i les escenes (representacions, amb l'escenari de cadascuna) d'una actuació tal com diuen
+// les dades. Les escenes que es treuen s'esborren amb les posicions i els figurins (en cascada).
+async function desaEscenesIPersones(tx: Tx, id: number, d: ActuacioDadesDto) {
   await tx`
     delete from public.actuacio_interprets
     where actuacio_id = ${id} and not (interpret_id = any(${d.persones}::int[]))
-  `
-  await tx`
-    delete from public.actua_a aa
-    using public.representacions r
-    where r.id = aa.representacio_id
-      and r.actuacio_id = ${id}
-      and not (aa.interpret_id = any(${d.persones}::int[]))
   `
   for (const perfilId of d.persones) {
     await tx`
@@ -86,32 +86,38 @@ async function desaEscenesIPersones(tx: Tx, id: number, d: ActuacioDadesDto) {
       on conflict do nothing
     `
   }
-}
 
-// Copia les posicions a l'escenari i els figurins de l'actuació origen a la nova, però només de les escenes
-// i les persones que s'hi mantenen
-async function copiaEscenari(tx: Tx, origen: number, desti: number, d: ActuacioDadesDto) {
-  const posicions = await tx<
-    { id: number; escena_id: number; interpret_id: number; posicio_x: number; posicio_y: number }[]
-  >`
-    select aa.id, r.escena_id, aa.interpret_id, aa.posicio_x, aa.posicio_y
-    from public.actua_a aa
-    join public.representacions r on r.id = aa.representacio_id
-    where r.actuacio_id = ${origen}
-      and r.escena_id = any(${d.escenes}::int[])
-      and aa.interpret_id = any(${d.persones}::int[])
+  await tx`
+    delete from public.representacions
+    where actuacio_id = ${id} and not (escena_id = any(${d.escenes.map((e) => e.escenaId)}::int[]))
   `
-  for (const p of posicions) {
-    const [nova] = await tx<{ id: number }[]>`
-      insert into public.actua_a (representacio_id, interpret_id, posicio_x, posicio_y)
-      select r.id, ${p.interpret_id}, ${p.posicio_x}, ${p.posicio_y}
-      from public.representacions r
-      where r.actuacio_id = ${desti} and r.escena_id = ${p.escena_id}
+  for (const escena of d.escenes) {
+    // Si ja hi era, el "do update" no canvia res però fa que en retorni l'id
+    const [r] = await tx<{ id: number }[]>`
+      insert into public.representacions (actuacio_id, escena_id)
+      values (${id}, ${escena.escenaId})
+      on conflict (actuacio_id, escena_id) do update set escena_id = excluded.escena_id
       returning id
     `
+    await desaPosicions(tx, r.id, escena.posicions)
+  }
+}
+
+// Copia els figurins de l'actuació origen a la nova: de cada persona que surt a la mateixa escena a totes
+// dues (les posicions ja les porten les dades), amb les peces que el formen
+async function copiaFigurins(tx: Tx, origen: number, desti: number) {
+  const parelles = await tx<{ origen_id: number; desti_id: number }[]>`
+    select aa.id as origen_id, nou.id as desti_id
+    from public.actua_a aa
+    join public.representacions r on r.id = aa.representacio_id
+    join public.representacions r2 on r2.actuacio_id = ${desti} and r2.escena_id = r.escena_id
+    join public.actua_a nou on nou.representacio_id = r2.id and nou.interpret_id = aa.interpret_id
+    where r.actuacio_id = ${origen}
+  `
+  for (const p of parelles) {
     const [figuri] = await tx<{ id: number }[]>`
       insert into public.figuris (actua_a_id, descripcio)
-      select ${nova.id}, descripcio from public.figuris where actua_a_id = ${p.id}
+      select ${p.desti_id}, descripcio from public.figuris where actua_a_id = ${p.origen_id}
       returning id
     `
     if (figuri) {
@@ -120,7 +126,7 @@ async function copiaEscenari(tx: Tx, origen: number, desti: number, d: ActuacioD
         select ${figuri.id}, fp.peca_id
         from public.figuri_peces fp
         join public.figuris f on f.id = fp.figuri_id
-        where f.actua_a_id = ${p.id}
+        where f.actua_a_id = ${p.origen_id}
       `
     }
   }
@@ -132,8 +138,8 @@ export async function esDeLEspectacle(sql: Sql, espectacleId: number, id: number
   return rows.length > 0
 }
 
-// Crea una actuació amb les escenes i les persones, tot en una transacció. Si es copia d'una altra,
-// també en copia l'escenari (posicions i figurins). Retorna l'id nou.
+// Crea una actuació amb les escenes (i el seu escenari) i les persones, tot en una transacció. Si es copia
+// d'una altra, també en copia els figurins. Retorna l'id nou.
 export function crea(sql: Sql, espectacleId: number, d: ActuacioDadesDto): Promise<number> {
   return sql.begin(async (tx) => {
     const [a] = await tx<{ id: number }[]>`
@@ -142,12 +148,12 @@ export function crea(sql: Sql, espectacleId: number, d: ActuacioDadesDto): Promi
       returning id
     `
     await desaEscenesIPersones(tx, a.id, d)
-    if (d.copiaDe !== null) await copiaEscenari(tx, d.copiaDe, a.id, d)
+    if (d.copiaDe !== null) await copiaFigurins(tx, d.copiaDe, a.id)
     return a.id
   })
 }
 
-// Desa una actuació sencera (nom, data, escenes i persones) en una transacció.
+// Desa una actuació sencera (nom, data, escenes amb el seu escenari i persones) en una transacció.
 // Retorna false si l'actuació no és d'aquest espectacle.
 export function desa(sql: Sql, espectacleId: number, id: number, d: ActuacioDadesDto): Promise<boolean> {
   return sql.begin(async (tx) => {

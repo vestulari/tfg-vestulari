@@ -23,7 +23,7 @@ type Estat =
   | { tipus: "ok"; actuacio: ActuacioDetallDto };
 
 // L'actuació només es demana a l'API si la pantalla anterior no l'ha passada (per exemple, en tornar d'editar-la).
-// Les escenes encara no porten enlloc: quan hi hagi la pantalla de l'escena (l'escenari), s'hi podrà entrar.
+// Cada escena porta al seu escenari, on es veu on surt cada persona (només per mirar: es canvia editant l'actuació).
 // Eliminar es confirma abans, perquè es perden les posicions i el vestuari de totes les escenes.
 export default function ActuacioDetall() {
   const entitat = useEntitat();
@@ -181,9 +181,15 @@ export default function ActuacioDetall() {
               ) : (
                 <ul className="espectacle__llista">
                   {a.escenes.map((e) => (
-                    <li key={e.escenaId} className="espectacle__element">
-                      <span>{e.nom}</span>
-                      <span className="espectacle__data">{textPersones(e.interprets.length)}</span>
+                    <li key={e.escenaId}>
+                      <Link
+                        className="espectacle__element espectacle__element--enllac"
+                        to={`${base}/escenes/${e.escenaId}`}
+                        state={{ actuacio: a }}
+                      >
+                        <span>{e.nom}</span>
+                        <span className="espectacle__data">{textPersones(e.posicions.length)}</span>
+                      </Link>
                     </li>
                   ))}
                 </ul>

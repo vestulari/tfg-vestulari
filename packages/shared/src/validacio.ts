@@ -5,6 +5,7 @@ import type {
   AtributDto,
   EscenaDto,
   EspectacleDadesDto,
+  PosicioEscenariDto,
   AtributPecaDto,
   ColorDadesDto,
   ColorDto,
@@ -738,10 +739,11 @@ export function errorDataActuacio(dia: number | null, mes: number | null, any: n
 
 // Comprova el cos d'un POST o PUT d'una actuació. Les escenes han de ser de l'espectacle (escenes), i les
 // persones, intèrprets de l'entitat (interprets). desDe és el primer dia de l'estrena de l'espectacle.
+// A l'escenari de cada escena només hi poden sortir les persones de l'actuació, amb les regles de l'escenari.
 export function validaActuacio(
   cos: unknown,
-  escenes: number[],
-  interprets: number[],
+  escenes: { id: number; nom: string }[],
+  interprets: { id: number; nom: string }[],
   desDe: string
 ): Resultat<ActuacioDadesDto> {
   if (!esObjecte(cos) || !Array.isArray(cos.escenes) || !Array.isArray(cos.persones)) {
@@ -756,22 +758,78 @@ export function validaActuacio(
   const parts = typeof data === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(data) : null
   const [dia, mes, any] = parts ? [Number(parts[3]), Number(parts[2]), Number(parts[1])] : [null, null, null]
 
+  // Cada escena porta l'id i les posicions (cadascuna amb el perfil i les coordenades, enters)
+  const esPosicio = (p: unknown) =>
+    esObjecte(p) && Number.isInteger(p.perfilId) && Number.isInteger(p.x) && Number.isInteger(p.y)
+  const benFormades = cos.escenes.every(
+    (e) => esObjecte(e) && typeof e.escenaId === 'number' && Array.isArray(e.posicions) && e.posicions.every(esPosicio)
+  )
+  if (!benFormades) return invalid('Dades no vàlides.')
+  const escenesCos = (cos.escenes as ActuacioDadesDto['escenes']).map((e) => ({
+    escenaId: e.escenaId,
+    posicions: e.posicions.map(({ perfilId, x, y }) => ({ perfilId, x, y })),
+  }))
+
   const ids = (llista: unknown[], valids: number[]) =>
     llista.every((x) => typeof x === 'number' && valids.includes(x)) && new Set(llista).size === llista.length
-  if (!ids(cos.escenes, escenes)) return invalid("Alguna escena no és d'aquest espectacle.")
-  if (!ids(cos.persones, interprets)) return invalid("Alguna persona no és un intèrpret de l'entitat.")
+  if (!ids(escenesCos.map((e) => e.escenaId), escenes.map((e) => e.id))) {
+    return invalid("Alguna escena no és d'aquest espectacle.")
+  }
+  if (!ids(cos.persones, interprets.map((p) => p.id))) return invalid("Alguna persona no és un intèrpret de l'entitat.")
+  const persones = cos.persones as number[]
 
   const error = errorNomActuacio(nom) ?? errorDataActuacio(dia, mes, any, desDe)
   if (error) return invalid(error)
 
+  const noms = new Map(interprets.map((p) => [p.id, p.nom]))
+  for (const e of escenesCos) {
+    if (e.posicions.some((p) => !persones.includes(p.perfilId))) {
+      return invalid("A l'escenari hi ha alguna persona que no actua en aquesta actuació.")
+    }
+    const err = errorPosicions(e.posicions, noms)
+    // El missatge acaba amb punt: s'hi afegeix de quina escena és
+    if (err) return invalid(`${err.slice(0, -1)} a l'escena «${escenes.find((x) => x.id === e.escenaId)!.nom}».`)
+  }
+
   return {
     ok: true,
-    dades: {
-      nom,
-      data: dataAAAAMMDD(dia, mes, any) as string,
-      escenes: cos.escenes as number[],
-      persones: cos.persones as number[],
-      copiaDe,
-    },
+    dades: { nom, data: dataAAAAMMDD(dia, mes, any) as string, escenes: escenesCos, persones, copiaDe },
   }
+}
+
+// ---------- Escenari ----------
+// Les coordenades van de 0 a ESCENARI_MIDA sobre l'amplada i l'alçada de l'escenari (que fa el doble
+// d'ample que d'alt). Cada persona ocupa un requadre de FITXA_AMPLE x FITXA_ALT, centrat a la seva posició,
+// que a la pantalla queda quadrat.
+export const ESCENARI_MIDA = 1000
+export const FITXA_AMPLE = 100
+export const FITXA_ALT = 200
+
+// El requadre de la persona ha de quedar sencer dins de l'escenari
+export const X_MIN = FITXA_AMPLE / 2
+export const X_MAX = ESCENARI_MIDA - FITXA_AMPLE / 2
+export const Y_MIN = FITXA_ALT / 2
+export const Y_MAX = ESCENARI_MIDA - FITXA_ALT / 2
+
+// Diu si una posició deixa la persona sencera dins de l'escenari
+export const dinsEscenari = (p: { x: number; y: number }) =>
+  p.x >= X_MIN && p.x <= X_MAX && p.y >= Y_MIN && p.y <= Y_MAX
+
+// Diu si dues persones se solapen a l'escenari (si només es toquen pels costats, no)
+export const esSolapen = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.abs(a.x - b.x) < FITXA_AMPLE && Math.abs(a.y - b.y) < FITXA_ALT
+
+// Comprova unes posicions ja ben formades: tothom dins de l'escenari, ningú repetit i ningú solapat.
+// noms serveix per dir qui falla (si no hi és, es diu "Una persona").
+export function errorPosicions(posicions: PosicioEscenariDto[], noms: Map<number, string> = new Map()): string | null {
+  const nom = (id: number) => noms.get(id) ?? 'Una persona'
+  const vistos = new Set<number>()
+  for (const [i, p] of posicions.entries()) {
+    if (vistos.has(p.perfilId)) return `${nom(p.perfilId)} surt dos cops a l'escenari.`
+    vistos.add(p.perfilId)
+    if (!dinsEscenari(p)) return `${nom(p.perfilId)} queda fora de l'escenari.`
+    const solapada = posicions.slice(0, i).find((q) => esSolapen(p, q))
+    if (solapada) return `${nom(solapada.perfilId)} i ${nom(p.perfilId)} estan una sobre l'altra.`
+  }
+  return null
 }

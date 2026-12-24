@@ -75,7 +75,7 @@ describe('espectacles', () => {
 describe('actuacions', () => {
   const base = '/entitats/1/espectacles/2/actuacions'
   const detall = { id: 5, espectacleId: 2, espectacleNom: 'Festa', nom: 'Estiu', data: '2026-07-01', escenes: [], persones: [] }
-  const cos = { nom: 'Estiu', data: '2026-07-01', escenes: [11], persones: [3] }
+  const cos = { nom: 'Estiu', data: '2026-07-01', escenes: [{ escenaId: 11, posicions: [{ perfilId: 3, x: 500, y: 500 }] }], persones: [3] }
 
   beforeEach(() => {
     vi.mocked(perfilRepo.llista).mockResolvedValue([
@@ -101,6 +101,9 @@ describe('actuacions', () => {
     expect((await crida('POST', base, '{x')).json).toEqual({ error: 'Cos de la petició no vàlid' })
     expect((await crida('POST', base, { ...cos, persones: [4] })).json).toEqual({ error: "Alguna persona no és un intèrpret de l'entitat." })
     expect((await crida('POST', base, { ...cos, data: '2025-01-01' })).json).toEqual({ error: "No es pot fer una actuació abans de l'estrena." })
+    expect((await crida('POST', base, { ...cos, escenes: [{ escenaId: 11, posicions: [{ perfilId: 3, x: 0, y: 500 }] }] })).json).toEqual({
+      error: "Anna queda fora de l'escenari a l'escena «Inici».",
+    })
     vi.mocked(espectacleRepo.detall).mockResolvedValue(null)
     expect((await crida('POST', base, cos)).json).toEqual({ error: 'Aquest espectacle no existeix.' })
     expect((await crida('POST', '/entitats/1/espectacles/x/actuacions', cos)).estat).toBe(404)

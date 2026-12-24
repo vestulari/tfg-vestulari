@@ -21,6 +21,7 @@ import CreacioEntitat from "./pages/CreacioEntitat";
 import { CreacioEntitatLayout } from "./context/CreacioEntitatContext";
 import Entitat from "./pages/Entitat";
 import EntradaEntitat from "./pages/EntradaEntitat";
+import EscenaActuacio from "./pages/EscenaActuacio";
 import ConfiguracioEntitat from "./pages/ConfiguracioEntitat";
 import RutaAdmin from "./components/RutaAdmin";
 import Espectacles from "./pages/Espectacles";
@@ -77,6 +78,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               <Route path="espectacles/:espectacleId" element={<EspectacleDetall />} />
               <Route path="espectacles/:espectacleId/actuacions/:actuacioId" element={<ActuacioDetall />} />
               <Route path="espectacles/:espectacleId/actuacions/:actuacioId/persones" element={<PersonesActuacio />} />
+              <Route path="espectacles/:espectacleId/actuacions/:actuacioId/escenes/:escenaId" element={<EscenaActuacio />} />
 
               {/* Només per als administradors */}
               <Route element={<RutaAdmin />}>
@@ -91,14 +93,16 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="vestuari/colors" element={<ColorsVestuari />} />
                 <Route path="espectacles/nou" element={<EditaEspectacle />} />
                 <Route path="espectacles/:espectacleId/editar" element={<EditaEspectacle />} />
-                {/* Crear i editar una actuació: el formulari i les persones comparteixen l'esborrany */}
+                {/* Crear i editar una actuació: el formulari, les persones i l'escenari comparteixen l'esborrany */}
                 <Route path="espectacles/:espectacleId/actuacions/nova" element={<EsborranyActuacioLayout />}>
                   <Route index element={<EditaActuacio />} />
                   <Route path="persones" element={<PersonesActuacio />} />
+                  <Route path="escenes/:escenaId" element={<EscenaActuacio />} />
                 </Route>
                 <Route path="espectacles/:espectacleId/actuacions/:actuacioId/editar" element={<EsborranyActuacioLayout />}>
                   <Route index element={<EditaActuacio />} />
                   <Route path="persones" element={<PersonesActuacio />} />
+                  <Route path="escenes/:escenaId" element={<EscenaActuacio />} />
                 </Route>
               </Route>
             </Route>
