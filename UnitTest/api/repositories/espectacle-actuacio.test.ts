@@ -53,22 +53,25 @@ describe('actuacioRepository', () => {
   const dades = {
     nom: 'Estiu',
     data: '2026-07-01',
-    escenes: [{ escenaId: 11, posicions: [{ perfilId: 3, x: 500, y: 500 }] }],
+    escenes: [{ escenaId: 11, posicions: [{ perfilId: 3, x: 500, y: 500, peces: [] as number[], descripcio: '' }] }],
     persones: [3],
     copiaDe: null,
   }
 
-  it("detall: escenes amb l'escenari, persones, o null", async () => {
-    const { sql } = sqlFals([
+  it("detall: escenes amb l'escenari (i el figurí de cadascú), persones, o null", async () => {
+    const posicio = { perfilId: 3, x: 450, y: 500, peces: [7, 8], descripcio: 'Amb barretina' }
+    const { sql, consultes } = sqlFals([
       [{ id: 5, nom: 'Estiu', data: '2026-07-01', espectacle_nom: 'Festa' }],
-      [{ escena_id: 11, nom: 'Inici', posicions: [{ perfilId: 3, x: 450, y: 500 }] }],
+      [{ escena_id: 11, nom: 'Inici', posicions: [posicio] }],
       [{ perfil_id: 3, nom: 'Anna' }],
     ])
     expect(await actuacioRepo.detall(sql, 2, 5)).toEqual({
       id: 5, espectacleId: 2, espectacleNom: 'Festa', nom: 'Estiu', data: '2026-07-01',
-      escenes: [{ escenaId: 11, nom: 'Inici', posicions: [{ perfilId: 3, x: 450, y: 500 }] }],
+      escenes: [{ escenaId: 11, nom: 'Inici', posicions: [posicio] }],
       persones: [{ perfilId: 3, nom: 'Anna' }],
     })
+    expect(consultes[1].text).toMatch(/left join public\.figuris f on f\.actua_a_id = aa\.id/)
+    expect(consultes[1].text).toMatch(/from public\.figuri_peces fp/)
     expect(await actuacioRepo.detall(sqlFals([[]]).sql, 2, 5)).toBeNull()
   })
 
@@ -78,37 +81,62 @@ describe('actuacioRepository', () => {
   })
 
   it("crea amb les persones i les escenes, i l'escenari de cadascuna", async () => {
-    const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }]])
+    const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [{ id: 30 }]])
     expect(await actuacioRepo.crea(sql, 2, dades)).toBe(5)
     expect(consultes[0].valors).toEqual([2, 'Estiu', '2026-07-01'])
-    // Persones (esborrar i crear), representacions (esborrar i crear) i escenari (treure i posar)
-    expect(consultes).toHaveLength(7)
+    // Persones (esborrar i crear), representacions (esborrar i crear), escenari (treure i posar) i figurí
+    expect(consultes).toHaveLength(8)
     expect(consultes[2].valors).toEqual([5, 3])
     expect(consultes[3].valors).toEqual([5, [11]])
     expect(consultes[4].valors).toEqual([5, 11])
     expect(consultes[5].valors).toEqual([20, [3]])
     expect(consultes[6].text).toMatch(/on conflict \(representacio_id, interpret_id\) do update/)
     expect(consultes[6].valors).toEqual([20, 3, 500, 500])
+    expect(consultes[6].text).toMatch(/returning id/)
+    // Sense peces ni descripció, el figurí s'esborra (si n'hi havia)
+    expect(consultes[7]).toEqual({ text: 'delete from public.figuris where actua_a_id = ?', valors: [30] })
   })
 
-  it("crea copiant els figurins (i les seves peces) de qui surt a la mateixa escena a l'origen", async () => {
-    const parelles = [{ origen_id: 100, desti_id: 200 }, { origen_id: 101, desti_id: 201 }]
-    // insert actuació, 6 consultes de persones, escenes i escenari, parelles, i per cada parella: figurí, (peces)
-    const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [], parelles, [{ id: 300 }], [], []])
+  it('crea copiant una altra actuació: el figurí ja ve a les dades, no es copia res més', async () => {
+    const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [{ id: 30 }]])
     await actuacioRepo.crea(sql, 2, { ...dades, copiaDe: 4 })
-    expect(consultes[7].valors).toEqual([5, 4])
-    expect(consultes[8].valors).toEqual([200, 100])
-    expect(consultes[9]).toMatchObject({ text: expect.stringContaining('insert into public.figuri_peces'), valors: [300, 100] })
-    // La segona no té figurí: no es copien peces
-    expect(consultes[10].valors).toEqual([201, 101])
+    expect(consultes).toHaveLength(8)
+  })
+
+  it('desa el figurí de cada persona: la descripció i les peces (treu les que ja no hi són)', async () => {
+    const posicio = { perfilId: 3, x: 500, y: 500, peces: [7, 8], descripcio: 'Amb barretina' }
+    const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [{ id: 30 }], [{ id: 40 }]])
+    await actuacioRepo.crea(sql, 2, { ...dades, escenes: [{ escenaId: 11, posicions: [posicio] }] })
+    expect(consultes[7].text).toMatch(/insert into public\.figuris .* on conflict \(actua_a_id\) do update set descripcio = excluded\.descripcio returning id/)
+    expect(consultes[7].valors).toEqual([30, 'Amb barretina'])
+    expect(consultes[8]).toMatchObject({ text: expect.stringContaining('delete from public.figuri_peces'), valors: [40, [7, 8]] })
+    expect(consultes[9]).toMatchObject({ text: expect.stringContaining('insert into public.figuri_peces'), valors: [40, 7] })
+    expect(consultes[10].valors).toEqual([40, 8])
     expect(consultes).toHaveLength(11)
+
+    // Només amb descripció (sense peces), també hi ha figurí; i sense descripció es desa null
+    const nomesDescripcio = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [{ id: 30 }], [{ id: 40 }]])
+    await actuacioRepo.crea(nomesDescripcio.sql, 2, {
+      ...dades,
+      escenes: [{ escenaId: 11, posicions: [{ ...posicio, peces: [] }] }],
+    })
+    expect(nomesDescripcio.consultes[7].valors).toEqual([30, 'Amb barretina'])
+    expect(nomesDescripcio.consultes[8].valors).toEqual([40, []])
+    expect(nomesDescripcio.consultes).toHaveLength(9)
+
+    const nomesPeces = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [{ id: 30 }], [{ id: 40 }]])
+    await actuacioRepo.crea(nomesPeces.sql, 2, {
+      ...dades,
+      escenes: [{ escenaId: 11, posicions: [{ ...posicio, peces: [7], descripcio: '' }] }],
+    })
+    expect(nomesPeces.consultes[7].valors).toEqual([30, null])
   })
 
   it("desa: false si no és de l'espectacle, o desa persones, escenes i escenari", async () => {
     expect(await actuacioRepo.desa(sqlFals([[]]).sql, 2, 5, dades)).toBe(false)
-    const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }]])
+    const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [{ id: 30 }]])
     expect(await actuacioRepo.desa(sql, 2, 5, dades)).toBe(true)
-    expect(consultes).toHaveLength(7)
+    expect(consultes).toHaveLength(8)
   })
 
   it('elimina', async () => {

@@ -14,6 +14,8 @@ import {
 } from "@tfg-vestulari/shared";
 
 type Punt = { x: number; y: number };
+// El que cal d'una persona a l'escenari per saber on és
+type Lloc = Pick<PosicioEscenariDto, "perfilId" | "x" | "y">;
 
 // Ajusta una posició perquè la persona quedi sencera dins de l'escenari, i en nombres enters
 export function dinsMarges(p: Punt): Punt {
@@ -32,13 +34,13 @@ export function aCoordenades(px: number, py: number, escenari: DOMRect): Punt {
 }
 
 // Diu si una persona es pot posar en un lloc sense trepitjar ningú (sense comptar-se a ella mateixa)
-export function lliure(p: Punt, perfilId: number, posicions: PosicioEscenariDto[]): boolean {
+export function lliure(p: Punt, perfilId: number, posicions: Lloc[]): boolean {
   return !posicions.some((q) => q.perfilId !== perfilId && esSolapen(p, q));
 }
 
 // Busca el lloc lliure més a prop del centre de l'escenari, en una graella de la mida de les persones.
 // Retorna null si l'escenari ja és ple.
-export function llocLliure(perfilId: number, posicions: PosicioEscenariDto[]): Punt | null {
+export function llocLliure(perfilId: number, posicions: Lloc[]): Punt | null {
   const candidats: Punt[] = [];
   for (let y = Y_MIN; y <= Y_MAX; y += FITXA_ALT) {
     for (let x = X_MIN; x <= X_MAX; x += FITXA_AMPLE) candidats.push({ x, y });

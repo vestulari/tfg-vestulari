@@ -739,12 +739,14 @@ export function errorDataActuacio(dia: number | null, mes: number | null, any: n
 
 // Comprova el cos d'un POST o PUT d'una actuació. Les escenes han de ser de l'espectacle (escenes), i les
 // persones, intèrprets de l'entitat (interprets). desDe és el primer dia de l'estrena de l'espectacle.
-// A l'escenari de cada escena només hi poden sortir les persones de l'actuació, amb les regles de l'escenari.
+// A l'escenari de cada escena només hi poden sortir les persones de l'actuació, amb les regles de l'escenari,
+// i cadascuna hi porta peces del vestuari de l'entitat (peces), amb les regles dels figurins.
 export function validaActuacio(
   cos: unknown,
   escenes: { id: number; nom: string }[],
   interprets: { id: number; nom: string }[],
-  desDe: string
+  desDe: string,
+  peces: { id: number; nom: string }[] = []
 ): Resultat<ActuacioDadesDto> {
   if (!esObjecte(cos) || !Array.isArray(cos.escenes) || !Array.isArray(cos.persones)) {
     return invalid('Dades no vàlides.')
@@ -758,16 +760,29 @@ export function validaActuacio(
   const parts = typeof data === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(data) : null
   const [dia, mes, any] = parts ? [Number(parts[3]), Number(parts[2]), Number(parts[1])] : [null, null, null]
 
-  // Cada escena porta l'id i les posicions (cadascuna amb el perfil i les coordenades, enters)
+  // Cada escena porta l'id i les posicions: cadascuna amb el perfil i les coordenades (enters), i el figurí
+  // (els ids de les peces i la descripció)
   const esPosicio = (p: unknown) =>
-    esObjecte(p) && Number.isInteger(p.perfilId) && Number.isInteger(p.x) && Number.isInteger(p.y)
+    esObjecte(p) &&
+    Number.isInteger(p.perfilId) &&
+    Number.isInteger(p.x) &&
+    Number.isInteger(p.y) &&
+    Array.isArray(p.peces) &&
+    p.peces.every(Number.isInteger) &&
+    typeof p.descripcio === 'string'
   const benFormades = cos.escenes.every(
     (e) => esObjecte(e) && typeof e.escenaId === 'number' && Array.isArray(e.posicions) && e.posicions.every(esPosicio)
   )
   if (!benFormades) return invalid('Dades no vàlides.')
   const escenesCos = (cos.escenes as ActuacioDadesDto['escenes']).map((e) => ({
     escenaId: e.escenaId,
-    posicions: e.posicions.map(({ perfilId, x, y }) => ({ perfilId, x, y })),
+    posicions: e.posicions.map(({ perfilId, x, y, peces, descripcio }) => ({
+      perfilId,
+      x,
+      y,
+      peces,
+      descripcio: descripcio.trim(),
+    })),
   }))
 
   const ids = (llista: unknown[], valids: number[]) =>
@@ -782,11 +797,15 @@ export function validaActuacio(
   if (error) return invalid(error)
 
   const noms = new Map(interprets.map((p) => [p.id, p.nom]))
+  const nomsPeces = new Map(peces.map((p) => [p.id, p.nom]))
   for (const e of escenesCos) {
     if (e.posicions.some((p) => !persones.includes(p.perfilId))) {
       return invalid("A l'escenari hi ha alguna persona que no actua en aquesta actuació.")
     }
-    const err = errorPosicions(e.posicions, noms)
+    if (e.posicions.some((p) => p.peces.some((id) => !nomsPeces.has(id)))) {
+      return invalid("Alguna peça no és del vestuari de l'entitat.")
+    }
+    const err = errorPosicions(e.posicions, noms) ?? errorFigurins(e.posicions, noms, nomsPeces)
     // El missatge acaba amb punt: s'hi afegeix de quina escena és
     if (err) return invalid(`${err.slice(0, -1)} a l'escena «${escenes.find((x) => x.id === e.escenaId)!.nom}».`)
   }
@@ -821,7 +840,10 @@ export const esSolapen = (a: { x: number; y: number }, b: { x: number; y: number
 
 // Comprova unes posicions ja ben formades: tothom dins de l'escenari, ningú repetit i ningú solapat.
 // noms serveix per dir qui falla (si no hi és, es diu "Una persona").
-export function errorPosicions(posicions: PosicioEscenariDto[], noms: Map<number, string> = new Map()): string | null {
+export function errorPosicions(
+  posicions: Pick<PosicioEscenariDto, 'perfilId' | 'x' | 'y'>[],
+  noms: Map<number, string> = new Map()
+): string | null {
   const nom = (id: number) => noms.get(id) ?? 'Una persona'
   const vistos = new Set<number>()
   for (const [i, p] of posicions.entries()) {
@@ -830,6 +852,31 @@ export function errorPosicions(posicions: PosicioEscenariDto[], noms: Map<number
     if (!dinsEscenari(p)) return `${nom(p.perfilId)} queda fora de l'escenari.`
     const solapada = posicions.slice(0, i).find((q) => esSolapen(p, q))
     if (solapada) return `${nom(solapada.perfilId)} i ${nom(p.perfilId)} estan una sobre l'altra.`
+  }
+  return null
+}
+
+// ---------- Figurins ----------
+// Comprova els figurins d'una escena: cap peça repetida (ni a la mateixa persona ni entre persones, perquè una
+// peça no es pot compartir dins d'una escena) i la descripció no massa llarga. persones i peces donen els noms.
+export function errorFigurins(
+  posicions: Pick<PosicioEscenariDto, 'perfilId' | 'peces' | 'descripcio'>[],
+  persones: Map<number, string> = new Map(),
+  peces: Map<number, string> = new Map()
+): string | null {
+  const persona = (id: number) => persones.get(id) ?? 'Una persona'
+  const peca = (id: number) => peces.get(id) ?? 'una peça'
+  const qui = new Map<number, number>()
+  for (const p of posicions) {
+    for (const pecaId of p.peces) {
+      const altre = qui.get(pecaId)
+      if (altre === p.perfilId) return `${persona(p.perfilId)} porta dos cops «${peca(pecaId)}».`
+      if (altre !== undefined) return `«${peca(pecaId)}» la porten ${persona(altre)} i ${persona(p.perfilId)}.`
+      qui.set(pecaId, p.perfilId)
+    }
+    if (longitud(p.descripcio) > DESCRIPCIO_MAX) {
+      return `${persona(p.perfilId)}: la descripció del figurí no pot tenir més de ${DESCRIPCIO_MAX} caràcters.`
+    }
   }
   return null
 }

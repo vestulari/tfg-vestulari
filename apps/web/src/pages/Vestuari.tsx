@@ -7,6 +7,7 @@ import type { PecaResumDto } from "@tfg-vestulari/shared";
 import { vestuariApi } from "../adapters/api/VestuariApi";
 import BotoEnrere from "../components/BotoEnrere";
 import Capcalera from "../components/Capcalera";
+import IconaPenjador from "../components/IconaPenjador";
 import Cercador from "../components/Cercador";
 import Desplegable from "../components/Desplegable";
 import { useTipusPeca } from "../context/CatalegsContext";
@@ -122,21 +123,5 @@ export default function Vestuari() {
         </Link>
       </div>
     </div>
-  );
-}
-
-// Penjador de roba, per a les peces que no tenen foto
-function IconaPenjador() {
-  return (
-    <svg viewBox="0 0 56 40" focusable="false">
-      <path
-        d="M24 8.5a4 4 0 1 1 4 4V17 M28 17 L4.5 33 a2 2 0 0 0 1.2 3.6 H50.3 a2 2 0 0 0 1.2 -3.6 Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

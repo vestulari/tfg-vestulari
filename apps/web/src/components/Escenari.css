@@ -57,6 +57,11 @@
 }
 
 .escenari__fitxa--mobil { cursor: grab; }
+.escenari__fitxa--clicable { cursor: pointer; }
+.escenari__fitxa--clicable:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* La persona seleccionada, de qui es veu el vestuari al costat */
+.escenari__fitxa--seleccionada { border-color: var(--blue); background: #c9c9c9; }
 .escenari__fitxa--mobil:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .escenari__fitxa--origen { opacity: 0.35; }
 
@@ -81,7 +86,8 @@
   white-space: nowrap;
 }
 
-/* La llista de les persones que actuen */
+/* La llista de les persones que actuen, o el panell de la persona seleccionada */
+.escenari__panell,
 .escenari__persones {
   padding: 1.2rem 1rem 1.5rem;
   border-radius: 2rem;

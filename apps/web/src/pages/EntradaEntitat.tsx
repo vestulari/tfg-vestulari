@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import Capcalera from "../components/Capcalera";
+import IconaPenjador from "../components/IconaPenjador";
 import { useEntitat } from "../context/EntitatContext";
 import "./EntradaEntitat.css";
 
@@ -65,23 +66,6 @@ export default function EntradaEntitat() {
 }
 
 // ---------- Icones ----------
-
-// Penjador de roba
-function IconaPenjador() {
-  return (
-    <svg viewBox="0 0 56 40" focusable="false">
-      <path
-        d="M24 8.5a4 4 0 1 1 4 4V17 M28 17 L4.5 33 a2 2 0 0 0 1.2 3.6 H50.3 a2 2 0 0 0 1.2 -3.6 Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 // Teló de teatre
 function IconaTelo() {
   return (

@@ -17,8 +17,9 @@ Hi ha un fitxer per cada cosa de la base de dades:
   d'aquell tipus. creaAmb serveix perquè entitatRepository guardi els tipus inicials dins de la transacció
   de crear l'entitat.
 - actuacioRepository.ts: veure, crear, desar i eliminar actuacions amb les escenes (representacions) i les persones
-  (actuacio_interprets), i l'escenari de cada escena (actua_a): qui ja hi era només canvia de lloc, i així no perd
-  el figurí. En copiar una actuació, en copia els figurins de qui es manté a cada escena.
+  (actuacio_interprets), i l'escenari de cada escena (actua_a) amb el figurí de cadascú (figuris i figuri_peces):
+  qui ja hi era només canvia de lloc i se li posa el figurí que diuen les dades. Un figurí sense peces ni
+  descripció s'esborra. En copiar una actuació no es copia res més: el figurí de cadascú ja ve a les dades.
 - espectacleRepository.ts: llistar (per data d'estrena), veure, crear, desar i eliminar espectacles amb les seves
   escenes (cada escena té un ordre). De les actuacions, de moment només se'n llegeixen el nom i la data.
 - pecaRepository.ts: llistar, veure, crear, editar i eliminar peces de roba, amb els valors dels atributs, i

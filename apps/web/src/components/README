@@ -28,11 +28,24 @@ Components visuals de React reutilitzables
 - DialegTria: la finestra per triar elements d'una llista (un, clicant-lo, o uns quants, amb caselles). La fan servir
   les actuacions per afegir escenes i per triar de quina actuació se'n copia una de nova.
 - IconaPersona: la silueta d'una persona de les llistes de perfils
+- IconaPenjador: el penjador que surt a les peces de roba que no tenen foto (l'inventari, l'entrada de l'entitat i
+  el vestuari de l'escenari)
 - Escenari: l'escenari d'una escena (el doble d'ample que d'alt, amb el públic a baix) i la llista de les persones
   que actuen. Les persones s'arrosseguen de la llista a l'escenari (ratolí o dit), s'hi mouen i se'n treuen
   arrossegant-les fora; un clic a la llista la posa al lloc lliure més a prop del centre. Amb el teclat, les fletxes
   la mouen i Supr la treu. Ningú pot sortir dos cops ni trepitjar ningú: si es deixa on hi ha algú, torna on era.
   Si només es mira, no hi ha la llista: només l'escenari amb qui hi surt i el públic.
+  Si la pantalla ho demana (onSelecciona), clicar una persona de l'escenari la selecciona (vora blava) i al costat
+  surt el panell que li passa la pantalla en lloc de la llista; un clic a un lloc buit de l'escenari la deselecciona.
+  Moure una persona li conserva el vestuari.
+- VestuariPersona: el panell "Vestuari de ..." del costat de l'escenari: les peces que porta la persona en aquella
+  escena (foto i nom), la descripció del figurí i, si es pot editar, el botó "Editar vestuari". Si només es mira,
+  cada peça porta a la seva fitxa.
+- EditaVestuari: la pantalla "Vestuari per {escena}" per editar el figurí d'una persona, amb tres pestanyes:
+  Informació (edat, gènere i la plantilla del seu perfil, per saber-ne la talla), Vestuari utilitzat (les peces que
+  porta, per treure-les, i la descripció del figurí) i Vestuari disponible (les peces que no porta ningú en aquesta
+  escena, amb el cercador i el filtre per tipus; "Afegir N peces" les hi posa i torna a l'escenari).
+  No és una ruta: és un mode de l'escenari, i els canvis no es desen fins al Guardar de l'actuació.
 - LlistaEscenes: la llista editable de les escenes d'un espectacle. S'ordenen arrossegant la icona ≡ (ratolí o dit)
   o amb les fletxes del teclat; treure una escena guardada demana confirmació, però no s'esborra fins a Guardar.
 - PecaForm: el formulari d'una peça de roba (nom, tipus, valors dels atributs del tipus, descripció i foto).

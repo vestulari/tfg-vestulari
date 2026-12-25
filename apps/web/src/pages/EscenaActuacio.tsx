@@ -1,16 +1,20 @@
-// Escenari d'una escena dins d'una actuació: on és cada persona que hi surt. Des del detall de l'actuació
-// només es mira; mentre es crea o s'edita l'actuació (dins de l'esborrany), s'hi arrosseguen les persones i
-// Guardar torna al formulari. No es desa res a l'API fins que es guarda el formulari de l'actuació.
+// Escenari d'una escena dins d'una actuació: on és cada persona que hi surt i quin vestuari (figurí) porta.
+// Des del detall de l'actuació només es mira (clicant una persona es veu el seu vestuari); mentre es crea o
+// s'edita l'actuació (dins de l'esborrany), s'hi arrosseguen les persones, se'ls edita el vestuari i Guardar
+// torna al formulari. No es desa res a l'API fins que es guarda el formulari de l'actuació.
 
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import type { ActuacioDetallDto, PosicioEscenariDto } from "@tfg-vestulari/shared";
+import type { ActuacioDetallDto, PecaResumDto, PosicioEscenariDto } from "@tfg-vestulari/shared";
 import { ApiError } from "../adapters/api/ApiClient";
 import { actuacioApi } from "../adapters/api/ActuacioApi";
+import { vestuariApi } from "../adapters/api/VestuariApi";
 import BotoEnrere from "../components/BotoEnrere";
 import Capcalera from "../components/Capcalera";
 import Confirmacio from "../components/Confirmacio";
+import EditaVestuari, { type Figuri } from "../components/EditaVestuari";
 import Escenari from "../components/Escenari";
+import VestuariPersona from "../components/VestuariPersona";
 import { useEntitat } from "../context/EntitatContext";
 import { useEsborranyActuacioOpcional } from "../context/EsborranyActuacioContext";
 import { useDadaPassada } from "../lib/navegacio";
@@ -36,6 +40,35 @@ function Titol({ escena, actuacio }: { escena: string; actuacio: string }) {
   );
 }
 
+// Tot l'inventari de l'entitat, per trobar el nom i la foto de cada peça dels figurins
+function useInventari(entitatId: number) {
+  const [inventari, setInventari] = useState<PecaResumDto[] | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let cancelat = false;
+    vestuariApi
+      .peces(entitatId)
+      .then((p) => {
+        if (!cancelat) setInventari(p);
+      })
+      .catch(() => {
+        if (!cancelat) setError(true);
+      });
+    return () => {
+      cancelat = true;
+    };
+  }, [entitatId]);
+
+  return { inventari, error };
+}
+
+// Les peces d'un figurí, trobades a l'inventari (null mentre es carrega)
+function pecesDe(ids: number[], inventari: PecaResumDto[] | null): PecaResumDto[] | null {
+  if (!inventari) return null;
+  return ids.flatMap((id) => inventari.filter((p) => p.id === id));
+}
+
 // Només per mirar: l'actuació la passa el detall (si no, es demana a l'API)
 function Lectura() {
   const entitat = useEntitat();
@@ -45,6 +78,8 @@ function Lectura() {
   const passada = useDadaPassada<ActuacioDetallDto>("actuacio", id);
   const [actuacio, setActuacio] = useState<ActuacioDetallDto | null>(passada);
   const [error, setError] = useState<string | null>(null);
+  const [seleccionat, setSeleccionat] = useState<number | null>(null);
+  const { inventari, error: errorInventari } = useInventari(entitat.id);
 
   useEffect(() => {
     if (passada) return;
@@ -65,6 +100,8 @@ function Lectura() {
 
   const escena = actuacio?.escenes.find((e) => String(e.escenaId) === escenaId);
   const tornada = `/entitat/${entitat.id}/espectacles/${idEspectacle}/actuacions/${id}`;
+  const posicio = escena?.posicions.find((p) => p.perfilId === seleccionat);
+  const persona = actuacio?.persones.find((p) => p.perfilId === seleccionat);
 
   return (
     <div className="edita-espectacle">
@@ -77,18 +114,40 @@ function Lectura() {
         {error && <p role="alert">{error}</p>}
         {!error && !actuacio && <p>Carregant…</p>}
         {actuacio && !escena && <p>{NO_HI_ES}</p>}
-        {actuacio && escena && <Escenari persones={actuacio.persones} posicions={escena.posicions} editable={false} />}
+        {actuacio && escena && (
+          <Escenari
+            persones={actuacio.persones}
+            posicions={escena.posicions}
+            editable={false}
+            seleccionat={seleccionat}
+            onSelecciona={setSeleccionat}
+            panell={
+              posicio &&
+              persona && (
+                <VestuariPersona
+                  nom={persona.nom}
+                  peces={pecesDe(posicio.peces, inventari)}
+                  descripcio={posicio.descripcio}
+                  errorInventari={errorInventari}
+                  rutaPeca={(pecaId) => `/entitat/${entitat.id}/vestuari/peces/${pecaId}`}
+                  onTanca={() => setSeleccionat(null)}
+                />
+              )
+            }
+          />
+        )}
       </main>
     </div>
   );
 }
 
-// Unes posicions en un ordre fix, per saber si han canviat
+// Unes posicions (amb els figurins) en un ordre fix, per saber si han canviat
 const clau = (posicions: PosicioEscenariDto[]) =>
   JSON.stringify([...posicions].sort((a, b) => a.perfilId - b.perfilId));
 
-// Editant l'esborrany: els canvis es fan en una còpia, i només passen a l'esborrany en donar a Guardar.
-// Si se surt amb la fletxa amb canvis sense guardar, primer es pregunta.
+// Editant l'esborrany: els canvis (posicions i vestuari) es fan en una còpia, i només passen a l'esborrany en
+// donar a Guardar. Si se surt amb la fletxa amb canvis sense guardar, primer es pregunta. "Editar vestuari"
+// canvia la pantalla per la de triar peces, sense canviar de ruta, i en tornar la persona segueix triada.
 function Edicio() {
   const entitat = useEntitat();
   const navega = useNavigate();
@@ -100,6 +159,9 @@ function Edicio() {
   const inicials = (escena?.posicions ?? []).filter((p) => esborrany.persones.some((q) => q.perfilId === p.perfilId));
   const [posicions, setPosicions] = useState<PosicioEscenariDto[]>(inicials);
   const [sortint, setSortint] = useState(false);
+  const [seleccionat, setSeleccionat] = useState<number | null>(null);
+  const [editantVestuari, setEditantVestuari] = useState(false);
+  const { inventari, error: errorInventari } = useInventari(entitat.id);
 
   // Passa les posicions a l'esborrany i torna al formulari
   function guarda() {
@@ -107,7 +169,31 @@ function Edicio() {
     navega(rutaFormulari);
   }
 
+  // Canvia el figurí de la persona triada
+  function canviaFiguri(figuri: Figuri) {
+    setPosicions((ps) => ps.map((p) => (p.perfilId === seleccionat ? { ...p, ...figuri } : p)));
+  }
+
   const canviat = clau(posicions) !== clau(inicials);
+  const posicio = posicions.find((p) => p.perfilId === seleccionat);
+  const persona = esborrany.persones.find((p) => p.perfilId === seleccionat);
+
+  if (escena && editantVestuari && posicio && persona) {
+    // Les peces que ja porten els altres en aquesta escena no es poden repetir
+    const ocupades = posicions.filter((p) => p !== posicio).flatMap((p) => p.peces);
+    return (
+      <EditaVestuari
+        escena={escena.nom}
+        persona={persona}
+        figuri={{ peces: posicio.peces, descripcio: posicio.descripcio }}
+        ocupades={ocupades}
+        inventari={inventari}
+        errorInventari={errorInventari}
+        onCanvi={canviaFiguri}
+        onTorna={() => setEditantVestuari(false)}
+      />
+    );
+  }
 
   return (
     <div className="edita-espectacle">
@@ -125,7 +211,27 @@ function Edicio() {
         {!escena && <p>{NO_HI_ES}</p>}
         {escena && (
           <>
-            <Escenari persones={esborrany.persones} posicions={posicions} editable onCanvi={setPosicions} />
+            <Escenari
+              persones={esborrany.persones}
+              posicions={posicions}
+              editable
+              onCanvi={setPosicions}
+              seleccionat={seleccionat}
+              onSelecciona={setSeleccionat}
+              panell={
+                posicio &&
+                persona && (
+                  <VestuariPersona
+                    nom={persona.nom}
+                    peces={pecesDe(posicio.peces, inventari)}
+                    descripcio={posicio.descripcio}
+                    errorInventari={errorInventari}
+                    onEdita={() => setEditantVestuari(true)}
+                    onTanca={() => setSeleccionat(null)}
+                  />
+                )
+              }
+            />
             <div className="formulari__accions">
               <button type="button" className="formulari__confirma" onClick={guarda}>
                 Guardar
