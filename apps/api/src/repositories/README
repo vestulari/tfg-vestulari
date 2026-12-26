@@ -19,7 +19,13 @@ Hi ha un fitxer per cada cosa de la base de dades:
 - actuacioRepository.ts: veure, crear, desar i eliminar actuacions amb les escenes (representacions) i les persones
   (actuacio_interprets), i l'escenari de cada escena (actua_a) amb el figurí de cadascú (figuris i figuri_peces):
   qui ja hi era només canvia de lloc i se li posa el figurí que diuen les dades. Un figurí sense peces ni
-  descripció s'esborra. En copiar una actuació no es copia res més: el figurí de cadascú ja ve a les dades.
+  descripció s'esborra, tret que tingui comentaris (llavors només es buida). En copiar una actuació no es copia
+  res més: el figurí de cadascú ja ve a les dades (i els comentaris no es copien). El detall diu quants
+  comentaris té cada figurí.
+- comentariRepository.ts: els comentaris del figurí d'una persona en una escena (comentaris). La persona es
+  troba per la seva fila a l'escenari (actua_a), dins de l'entitat. Escriure el primer comentari crea el figurí si
+  no en tenia; una resposta pot respondre qualsevol comentari del mateix figurí (també una altra resposta).
+  Eliminar un comentari n'elimina les respostes que se li han fet (en cascada).
 - espectacleRepository.ts: llistar (per data d'estrena), veure, crear, desar i eliminar espectacles amb les seves
   escenes (cada escena té un ordre). De les actuacions, de moment només se'n llegeixen el nom i la data.
 - pecaRepository.ts: llistar, veure, crear, editar i eliminar peces de roba, amb els valors dels atributs, i

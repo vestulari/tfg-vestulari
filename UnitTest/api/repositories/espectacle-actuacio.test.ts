@@ -72,6 +72,7 @@ describe('actuacioRepository', () => {
     })
     expect(consultes[1].text).toMatch(/left join public\.figuris f on f\.actua_a_id = aa\.id/)
     expect(consultes[1].text).toMatch(/from public\.figuri_peces fp/)
+    expect(consultes[1].text).toMatch(/'comentaris', \(select count\(\*\)::int from public\.comentaris c where c\.figuri_id = f\.id\)/)
     expect(await actuacioRepo.detall(sqlFals([[]]).sql, 2, 5)).toBeNull()
   })
 
@@ -85,7 +86,7 @@ describe('actuacioRepository', () => {
     expect(await actuacioRepo.crea(sql, 2, dades)).toBe(5)
     expect(consultes[0].valors).toEqual([2, 'Estiu', '2026-07-01'])
     // Persones (esborrar i crear), representacions (esborrar i crear), escenari (treure i posar) i figurí
-    expect(consultes).toHaveLength(8)
+    expect(consultes).toHaveLength(9)
     expect(consultes[2].valors).toEqual([5, 3])
     expect(consultes[3].valors).toEqual([5, [11]])
     expect(consultes[4].valors).toEqual([5, 11])
@@ -93,14 +94,23 @@ describe('actuacioRepository', () => {
     expect(consultes[6].text).toMatch(/on conflict \(representacio_id, interpret_id\) do update/)
     expect(consultes[6].valors).toEqual([20, 3, 500, 500])
     expect(consultes[6].text).toMatch(/returning id/)
-    // Sense peces ni descripció, el figurí s'esborra (si n'hi havia)
-    expect(consultes[7]).toEqual({ text: 'delete from public.figuris where actua_a_id = ?', valors: [30] })
+    // Sense peces ni descripció, el figurí s'esborra (si n'hi havia i no té comentaris); si no, es buida
+    expect(consultes[7].text).toMatch(/delete from public\.figuris f where f\.actua_a_id = \? and not exists \(select 1 from public\.comentaris c/)
+    expect(consultes[7].valors).toEqual([30])
+    expect(consultes[8]).toEqual({ text: 'update public.figuris set descripcio = null where actua_a_id = ? returning id', valors: [30] })
+  })
+
+  it('un figurí buit amb comentaris no s\'esborra: se li treuen les peces i la descripció', async () => {
+    const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [{ id: 30 }], [], [{ id: 40 }]])
+    await actuacioRepo.crea(sql, 2, dades)
+    expect(consultes[9]).toEqual({ text: 'delete from public.figuri_peces where figuri_id = ?', valors: [40] })
+    expect(consultes).toHaveLength(10)
   })
 
   it('crea copiant una altra actuació: el figurí ja ve a les dades, no es copia res més', async () => {
     const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [{ id: 30 }]])
     await actuacioRepo.crea(sql, 2, { ...dades, copiaDe: 4 })
-    expect(consultes).toHaveLength(8)
+    expect(consultes).toHaveLength(9)
   })
 
   it('desa el figurí de cada persona: la descripció i les peces (treu les que ja no hi són)', async () => {
@@ -136,7 +146,7 @@ describe('actuacioRepository', () => {
     expect(await actuacioRepo.desa(sqlFals([[]]).sql, 2, 5, dades)).toBe(false)
     const { sql, consultes } = sqlFals([[{ id: 5 }], [], [], [], [{ id: 20 }], [], [{ id: 30 }]])
     expect(await actuacioRepo.desa(sql, 2, 5, dades)).toBe(true)
-    expect(consultes).toHaveLength(8)
+    expect(consultes).toHaveLength(9)
   })
 
   it('elimina', async () => {

@@ -18,6 +18,7 @@ import Confirmacio from "../components/Confirmacio";
 import { useColors, useTipusPeca } from "../context/CatalegsContext";
 import { useEntitat } from "../context/EntitatContext";
 import { useDadaPassada } from "../lib/navegacio";
+import { useTornadaAmbEstat } from "../lib/tornada";
 import "../components/Formulari.css";
 import "./PecaDetall.css";
 
@@ -27,6 +28,7 @@ type Estat =
   | { tipus: "error" }
   | { tipus: "ok"; peca: PecaDetallDto; atributs: AtributPecaDto[]; colors: ColorDto[] };
 
+// La fletxa torna on s'ha obert (per exemple, l'escenari d'una escena) o, si no se'n recorda cap, a l'inventari.
 // Els atributs del tipus i la paleta surten dels catàlegs de l'entitat. La peça només es demana a l'API
 // si la pantalla anterior no l'ha passada (per exemple, en tornar d'editar-la).
 // Si en venim d'inserir-la i la foto no s'ha pogut pujar, ho diu l'avís que arriba amb la navegació.
@@ -110,6 +112,7 @@ export default function PecaDetall() {
   }, [menuObert]);
 
   const base = `/entitat/${entitat.id}/vestuari`;
+  const tornada = useTornadaAmbEstat(base);
 
   // Genera i descarrega la fitxa tècnica en PDF
   async function fitxa() {
@@ -147,7 +150,7 @@ export default function PecaDetall() {
 
       <main className="peca-detall__targeta">
         <div className="peca-detall__cap">
-          <BotoEnrere to={base} />
+          <BotoEnrere to={tornada.to} state={tornada.state} />
           {estat.tipus === "ok" && (
             <div className="peca-detall__titol">
               <h1 className="peca-detall__nom">{estat.peca.nom}</h1>

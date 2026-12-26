@@ -237,8 +237,11 @@ export type EspectacleDadesDto = {
 // i el seu figurí en aquella escena: les peces de roba que porta (ids) i una descripció (buida si no en té)
 export type PosicioEscenariDto = { perfilId: number; x: number; y: number; peces: number[]; descripcio: string }
 
+// Una posició tal com es veu al detall de l'actuació: també diu quants comentaris té el figurí
+export type PosicioEscenaDetallDto = PosicioEscenariDto & { comentaris: number }
+
 // Una escena que es fa en una actuació, amb on és cadascuna de les persones que hi ha a l'escenari
-export type ActuacioEscenaDto = { escenaId: number; nom: string; posicions: PosicioEscenariDto[] }
+export type ActuacioEscenaDto = { escenaId: number; nom: string; posicions: PosicioEscenaDetallDto[] }
 
 // Una escena quan es crea o es desa una actuació: totes les posicions de l'escenari (qui no hi és, se'n treu)
 export type ActuacioEscenaDadesDto = { escenaId: number; posicions: PosicioEscenariDto[] }
@@ -268,3 +271,20 @@ export type ActuacioDadesDto = {
   copiaDe: number | null
 }
 
+
+// ---------- Comentaris dels figurins ----------
+// Un comentari del figurí d'una persona en una escena. respostaA és el comentari que respon (que també pot ser
+// una resposta). data és el moment en què es va escriure (ISO). pucEliminar diu si qui ho mira el pot eliminar
+// (és seu o és administrador).
+export type ComentariDto = {
+  id: number
+  perfilId: number
+  autor: string
+  cos: string
+  data: string
+  respostaA: number | null
+  pucEliminar: boolean
+}
+
+// Un comentari nou: el text i, si és una resposta, a quin comentari respon
+export type ComentariNouDto = { cos: string; respostaA: number | null }

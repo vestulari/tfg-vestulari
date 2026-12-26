@@ -1,11 +1,10 @@
-// Editar el vestuari (figurí) d'una persona en una escena, amb tres pestanyes: la informació del seu perfil
-// (per triar la talla), el vestuari que ja porta (es pot treure, i hi ha la descripció del figurí) i el
-// vestuari disponible (les peces que no porta ningú en aquesta escena, per afegir-n'hi).
+// Editar les peces del vestuari (figurí) d'una persona en una escena, amb tres pestanyes: la informació del seu
+// perfil (per triar la talla), el vestuari que ja porta (es pot treure) i el vestuari disponible (les peces que no
+// porta ningú en aquesta escena, per afegir-n'hi). La descripció del figurí s'escriu a sota de l'escenari.
 // No és una ruta: és un mode de la pantalla de l'escenari, i els canvis passen directament a l'escenari.
 
 import { useEffect, useState } from "react";
 import {
-  DESCRIPCIO_MAX,
   GENERES,
   type PecaResumDto,
   type PerfilDetallDto,
@@ -21,7 +20,6 @@ import { usePlantilla, useTipusPeca } from "../context/CatalegsContext";
 import { useEntitat } from "../context/EntitatContext";
 import { coincideix } from "../lib/cerca";
 import "../pages/Vestuari.css";
-import "./Formulari.css";
 import "./EditaVestuari.css";
 
 export type Figuri = { peces: number[]; descripcio: string };
@@ -95,9 +93,7 @@ export default function EditaVestuari({ escena, persona, figuri, ocupades, inven
         <Utilitzat
           nom={persona.nom}
           peces={porta}
-          descripcio={figuri.descripcio}
           onTreu={(id) => onCanvi({ ...figuri, peces: figuri.peces.filter((x) => x !== id) })}
-          onDescripcio={(descripcio) => onCanvi({ ...figuri, descripcio })}
         />
       )}
       {pestanya === "disponible" && inventari && (
@@ -176,20 +172,8 @@ function Fitxa({ peca }: { peca: PecaResumDto }) {
   );
 }
 
-// El que ja porta: cada peça amb el botó per treure-la, i la descripció del figurí
-function Utilitzat({
-  nom,
-  peces,
-  descripcio,
-  onTreu,
-  onDescripcio,
-}: {
-  nom: string;
-  peces: PecaResumDto[];
-  descripcio: string;
-  onTreu: (pecaId: number) => void;
-  onDescripcio: (descripcio: string) => void;
-}) {
+// El que ja porta: cada peça amb el botó per treure-la
+function Utilitzat({ nom, peces, onTreu }: { nom: string; peces: PecaResumDto[]; onTreu: (pecaId: number) => void }) {
   return (
     <main className="edita-vestuari__contingut">
       {peces.length === 0 ? (
@@ -206,18 +190,6 @@ function Utilitzat({
           ))}
         </ul>
       )}
-
-      <div className="edita-vestuari__descripcio">
-        <label className="formulari__etiqueta" htmlFor="figuri-descripcio">Descripció del figurí</label>
-        <textarea
-          id="figuri-descripcio"
-          className="formulari__textarea"
-          placeholder="Com es porta, què s'hi ha d'afegir…"
-          maxLength={DESCRIPCIO_MAX}
-          value={descripcio}
-          onChange={(e) => onDescripcio(e.target.value)}
-        />
-      </div>
     </main>
   );
 }

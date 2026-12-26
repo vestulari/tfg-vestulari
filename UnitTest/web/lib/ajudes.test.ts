@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { textPersones } from '@web/lib/actuacions'
 import { coincideix } from '@web/lib/cerca'
 import { contrasenyaValida, requisitsContrasenya, LONGITUD_MINIMA } from '@web/lib/contrasenya'
-import { dataCurta, textEstrena } from '@web/lib/dates'
+import { dataCurta, dataHora, textEstrena } from '@web/lib/dates'
 import { filtraEnter } from '@web/lib/enters'
 import {
   dadesDEsborrany,
@@ -58,6 +58,11 @@ describe('dates', () => {
   })
   it('data curta', () => {
     expect(dataCurta('2026-12-05')).toBe('05/12/2026')
+  })
+  it("data i hora, a l'hora local", () => {
+    // Es fa amb l'hora local perquè el test passi a qualsevol zona horària
+    expect(dataHora(new Date(2026, 11, 5, 9, 7).toISOString())).toBe('05/12/2026 09:07')
+    expect(dataHora(new Date(2026, 0, 31, 18, 30).toISOString())).toBe('31/01/2026 18:30')
   })
 })
 

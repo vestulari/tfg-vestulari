@@ -8,6 +8,7 @@ Client de xarxa. Des d'aqui es fan les crides als endpoints
 - PerfilApi.ts: crides dels perfils d'una entitat (llistar, veure, crear, editar, compartir...)
 - ActuacioApi.ts: crides de les actuacions d'un espectacle
 - EspectacleApi.ts: crides dels espectacles d'una entitat (amb les escenes)
+- ComentariApi.ts: crides dels comentaris del figurí d'una persona en una escena d'una actuació
 - VestuariApi.ts: crides del vestuari d'una entitat (tipus de peça, peces de roba amb la seva foto i colors)
 
 Cada fitxer fa la seva interfície de la carpeta interfaces.

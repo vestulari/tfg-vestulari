@@ -1,4 +1,5 @@
-// Recorda des de quina pantalla s'ha obert el compte o les invitacions, per poder-hi tornar.
+// Recorda des de quina pantalla s'ha obert una altra (el compte, les invitacions o la fitxa d'una peça des de
+// l'escenari), per poder-hi tornar.
 
 import { useLocation, type Location } from "react-router-dom";
 
@@ -18,4 +19,12 @@ export function useTornada(): string {
   const location = useLocation();
   const from = (location.state as EstatTornada)?.from;
   return from ? `${from.pathname}${from.search}${from.hash}` : "/inici";
+}
+
+// On ha de portar la fletxa d'enrere i amb quin estat: la pantalla recordada (amb el seu estat, per exemple
+// l'actuació i la persona seleccionada de l'escenari), o perDefecte si no se'n recorda cap
+export function useTornadaAmbEstat(perDefecte: string): { to: string; state: unknown } {
+  const location = useLocation();
+  const from = (location.state as EstatTornada)?.from;
+  return from ? { to: `${from.pathname}${from.search}${from.hash}`, state: from.state } : { to: perDefecte, state: undefined };
 }

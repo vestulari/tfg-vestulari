@@ -26,6 +26,10 @@ Cada fitxer és un router de Hono, i tots es munten a index.ts:
   amb l'actuació: només hi poden sortir les persones de l'actuació, un cop cadascuna, dins de l'escenari i sense
   solapar-se; les peces han de ser de l'inventari de l'entitat, i cap peça no la pot portar més d'una persona a
   la mateixa escena.
+- comentaris.ts: penja d'actuacions.ts, a .../actuacions/:actuacioId/escenes/:escenaId/persones/:perfilId/comentaris.
+  Llistar, escriure i eliminar els comentaris del figurí d'una persona en una escena. Tothom de l'entitat en pot
+  escriure i respondre'n (qualsevol comentari, també una resposta); cadascú pot eliminar els seus, i els administradors
+  qualsevol. Es desen a l'instant, i escriure i eliminar retornen la llista ja actualitzada.
 - espectacles.ts: penja d'entitats.ts, a /entitats/:id/espectacles. Llistar, veure, crear, desar i eliminar
   espectacles. Les escenes es desen amb l'espectacle (una sola crida): les que tenen id canvien de nom i d'ordre,
   les noves es creen i les que falten s'esborren (amb el que tenien a les actuacions, en cascada). El detall porta

@@ -5,9 +5,9 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Outlet, useParams, useSearchParams } from "react-router-dom";
 import type {
   ActuacioDetallDto,
-  ActuacioEscenaDto,
   EspectacleDetallDto,
   PersonaActuacioDto,
+  PosicioEscenariDto,
 } from "@tfg-vestulari/shared";
 import { actuacioApi } from "../adapters/api/ActuacioApi";
 import { espectacleApi } from "../adapters/api/EspectacleApi";
@@ -17,13 +17,16 @@ import { useEntitat } from "./EntitatContext";
 import { useDadaPassada } from "../lib/navegacio";
 import "../pages/EditaEspectacle.css";
 
+// Una escena de l'esborrany, amb l'escenari i els figurins tal com es desaran
+export type EscenaEsborrany = { escenaId: number; nom: string; posicions: PosicioEscenariDto[] };
+
 // El formulari: la data com a text, tal com s'escriu
 export type EsborranyActuacio = {
   nom: string;
   dia: string;
   mes: string;
   any: string;
-  escenes: ActuacioEscenaDto[];
+  escenes: EscenaEsborrany[];
   persones: PersonaActuacioDto[];
 };
 

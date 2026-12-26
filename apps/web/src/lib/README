@@ -13,7 +13,8 @@ Utilitats del frontend que no són components
   marges, saber si un lloc és lliure i trobar el lloc lliure més a prop del centre.
 - dates.ts: per escriure dates com les llegeix una persona: textEstrena() ("Estrenat el 12 de març de 2024",
   tan completa com sigui la data) i dataCurta() (de AAAA-MM-DD a DD/MM/AAAA).
-- tornada.ts: recorda d'on s'ha obert el compte o les invitacions, perquè la fletxa d'enrere hi torni.
+- tornada.ts: recorda d'on s'ha obert el compte, les invitacions o la fitxa d'una peça (des de l'escenari), perquè la
+  fletxa d'enrere hi torni (amb l'estat que tenia, com la persona seleccionada).
 - imatges.ts: comprimeix(), que redueix i torna a codificar en WebP una foto abans de pujar-la, segons el seu
   tipus (usuari, entitat o vestuari). La compressió perd qualitat i no es pot desfer, però amb els valors que
   fem servir no es nota a la pantalla. Si el navegador no sap fer WebP (Safari), fa JPG.

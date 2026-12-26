@@ -2,14 +2,14 @@
 // que hi actuen, on és cadascuna a l'escenari de cada escena (actua_a) i el seu figurí en aquella escena
 // (figuris i figuri_peces). Tot es desa amb l'actuació.
 
-import type { ActuacioDadesDto, ActuacioDetallDto, PosicioEscenariDto } from '@tfg-vestulari/shared'
+import type { ActuacioDadesDto, ActuacioDetallDto, PosicioEscenaDetallDto, PosicioEscenariDto } from '@tfg-vestulari/shared'
 import type { TransactionSql } from 'postgres'
 import type { Sql } from '../lib/db'
 
 type Tx = TransactionSql<{}>
 
-// Retorna una actuació amb les escenes (en l'ordre de l'espectacle, i on és cadascú a l'escenari amb el seu figurí)
-// i les persones que hi actuen. Retorna null si l'actuació no és d'aquest espectacle.
+// Retorna una actuació amb les escenes (en l'ordre de l'espectacle, i on és cadascú a l'escenari amb el seu figurí
+// i quants comentaris té) i les persones que hi actuen. Retorna null si l'actuació no és d'aquest espectacle.
 export async function detall(sql: Sql, espectacleId: number, id: number): Promise<ActuacioDetallDto | null> {
   const [a] = await sql<{ id: number; nom: string; data: string; espectacle_nom: string }[]>`
     select a.id, a.nom, to_char(a.data, 'YYYY-MM-DD') as data, e.nom as espectacle_nom
@@ -20,7 +20,7 @@ export async function detall(sql: Sql, espectacleId: number, id: number): Promis
   if (!a) return null
 
   const [escenes, persones] = await Promise.all([
-    sql<{ escena_id: number; nom: string; posicions: PosicioEscenariDto[] }[]>`
+    sql<{ escena_id: number; nom: string; posicions: PosicioEscenaDetallDto[] }[]>`
       select r.escena_id,
              e.nom,
              coalesce(json_agg(json_build_object(
@@ -30,7 +30,10 @@ export async function detall(sql: Sql, espectacleId: number, id: number): Promis
                         'peces', coalesce((select array_agg(fp.peca_id order by fp.peca_id)
                                            from public.figuri_peces fp
                                            where fp.figuri_id = f.id), '{}'),
-                        'descripcio', coalesce(f.descripcio, '')
+                        'descripcio', coalesce(f.descripcio, ''),
+                        'comentaris', (select count(*)::int
+                                       from public.comentaris c
+                                       where c.figuri_id = f.id)
                       ) order by aa.interpret_id)
                       filter (where aa.id is not null), '[]') as posicions
       from public.representacions r
@@ -61,11 +64,21 @@ export async function detall(sql: Sql, espectacleId: number, id: number): Promis
   }
 }
 
-// Posa el figurí d'una persona a l'escenari: si no porta cap peça ni té descripció, no en té (s'esborra);
-// si no, es crea o es canvia, i se li posen les peces (les que ja hi eren es mantenen)
+// Posa el figurí d'una persona a l'escenari: si no porta cap peça ni té descripció, no en té (s'esborra, tret
+// que tingui comentaris, i llavors només es buida); si no, es crea o es canvia, i se li posen les peces (les que
+// ja hi eren es mantenen)
 async function desaFiguri(tx: Tx, actuaAId: number, p: PosicioEscenariDto) {
   if (p.peces.length === 0 && p.descripcio === '') {
-    await tx`delete from public.figuris where actua_a_id = ${actuaAId}`
+    await tx`
+      delete from public.figuris f
+      where f.actua_a_id = ${actuaAId}
+        and not exists (select 1 from public.comentaris c where c.figuri_id = f.id)
+    `
+    // Si té comentaris no s'esborra: només es buida
+    const [buidat] = await tx<{ id: number }[]>`
+      update public.figuris set descripcio = null where actua_a_id = ${actuaAId} returning id
+    `
+    if (buidat) await tx`delete from public.figuri_peces where figuri_id = ${buidat.id}`
     return
   }
   const [f] = await tx<{ id: number }[]>`

@@ -1,15 +1,16 @@
 // Tests de la pantalla de l'escenari d'una escena (apps/web/src/pages/EscenaActuacio.tsx): des del detall
-// de l'actuació només es mira (i es veu el vestuari de cadascú); dins de l'esborrany (crear o editar
+// de l'actuació només es mira (i es veu el vestuari de cadascú, amb els comentaris de ComentarisFiguri); dins de l'esborrany (crear o editar
 // l'actuació) s'hi posen persones, se'ls edita el vestuari (EditaVestuari) i Guardar ho passa a l'esborrany,
 // que es desa amb el Guardar de l'actuació.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router-dom'
-import type { ActuacioDetallDto, EspectacleDetallDto, PecaResumDto, PerfilDetallDto } from '@tfg-vestulari/shared'
+import { COMENTARI_MAX, type ActuacioDetallDto, type ComentariDto, type EspectacleDetallDto, type PecaResumDto, type PerfilDetallDto } from '@tfg-vestulari/shared'
 import { ApiError } from '@web/adapters/api/ApiClient'
 import { actuacioApi } from '@web/adapters/api/ActuacioApi'
+import { comentariApi } from '@web/adapters/api/ComentariApi'
 import { entitatApi } from '@web/adapters/api/EntitatApi'
 import { espectacleApi } from '@web/adapters/api/EspectacleApi'
 import { perfilApi } from '@web/adapters/api/PerfilApi'
@@ -36,7 +37,7 @@ const actuacio = (a: Partial<ActuacioDetallDto> = {}): ActuacioDetallDto => ({
   nom: 'Festa Major',
   data: '2024-08-05',
   escenes: [
-    { escenaId: 1, nom: 'Jota', posicions: [{ perfilId: 10, x: 200, y: 500, peces: [], descripcio: '' }] },
+    { escenaId: 1, nom: 'Jota', posicions: [{ perfilId: 10, x: 200, y: 500, peces: [], descripcio: '', comentaris: 0 }] },
     { escenaId: 2, nom: 'Final', posicions: [] },
   ],
   persones: [{ perfilId: 10, nom: 'Lioba' }, { perfilId: 11, nom: 'Laia' }],
@@ -205,19 +206,20 @@ const inventari: PecaResumDto[] = [
   { id: 23, nom: 'Gipó', tipusId: 2, imatgeUrl: null },
 ]
 // A la Jota, la Lioba porta la faldilla vermella i la Laia el mocador
-const ambVestuari = () =>
+const ambVestuari = (a: Partial<ActuacioDetallDto> = {}) =>
   actuacio({
     escenes: [
       {
         escenaId: 1,
         nom: 'Jota',
         posicions: [
-          { perfilId: 10, x: 200, y: 500, peces: [20], descripcio: 'Amb el mocador lligat' },
-          { perfilId: 11, x: 700, y: 500, peces: [21], descripcio: '' },
+          { perfilId: 10, x: 200, y: 500, peces: [20], descripcio: 'Amb el mocador lligat', comentaris: 2 },
+          { perfilId: 11, x: 700, y: 500, peces: [21], descripcio: '', comentaris: 0 },
         ],
       },
       { escenaId: 2, nom: 'Final', posicions: [] },
     ],
+    ...a,
   })
 const aLEscenari = (nom: string) => principal().getAllByRole('button', { name: nom }).find((b) => b.classList.contains('escenari__fitxa'))!
 
@@ -229,20 +231,69 @@ describe('el vestuari, des del detall (només per mirar)', () => {
       estat: { actuacio: ambVestuari() },
     })
 
-  it('clicant una persona es veu el seu vestuari (cada peça porta a la seva fitxa), sense poder-lo editar', async () => {
+  it('clicant una persona: les peces al costat (amb enllaç a la fitxa) i, a sota, la descripció i els comentaris', async () => {
     vi.mocked(vestuariApi.peces).mockResolvedValue(inventari)
     munta()
-    await userEvent.click(await screen.findByRole('button', { name: 'Lioba' }))
+    await screen.findByRole('heading', { name: 'Jota' })
+    // Sense ningú triat, no hi ha ni columna del costat ni informació addicional
+    expect(screen.queryByRole('button', { name: /panell del costat/ })).toBeNull()
+    expect(screen.queryByRole('region', { name: /Informació addicional/ })).toBeNull()
+
+    await userEvent.click(aLEscenari('Lioba'))
     const panell = within(screen.getByRole('region', { name: 'Vestuari de Lioba' }))
     expect(await panell.findByRole('link', { name: 'Faldilla vermella' })).toHaveAttribute('href', '/entitat/1/vestuari/peces/20')
-    expect(panell.getByText('Amb el mocador lligat')).toBeInTheDocument()
     expect(panell.queryByRole('button', { name: 'Editar vestuari' })).toBeNull()
     expect(vestuariApi.peces).toHaveBeenCalledWith(1)
-    // Una altra persona, i la creu el tanca
+    // A sota: comença a la descripció (només per llegir), i hi ha els comentaris amb quants n'hi ha
+    const info = within(screen.getByRole('region', { name: 'Informació addicional · Lioba' }))
+    expect(info.getByRole('button', { name: 'Descripció' })).toHaveAttribute('aria-pressed', 'true')
+    expect(info.getByText('Amb el mocador lligat')).toBeInTheDocument()
+    expect(info.queryByRole('textbox')).toBeNull()
+    expect(info.getByRole('button', { name: 'Comentaris (2)' })).toBeInTheDocument()
+
+    // Una altra persona torna a començar a la descripció; sense descripció, ho diu
+    await userEvent.click(info.getByRole('button', { name: 'Comentaris (2)' }))
     await userEvent.click(aLEscenari('Laia'))
     expect(screen.getByRole('region', { name: 'Vestuari de Laia' })).toHaveTextContent('Mocador')
+    const laia = within(screen.getByRole('region', { name: 'Informació addicional · Laia' }))
+    expect(laia.getByRole('button', { name: 'Descripció' })).toHaveAttribute('aria-pressed', 'true')
+    expect(laia.getByText('Encara no hi ha cap descripció.')).toBeInTheDocument()
+    expect(laia.getByRole('button', { name: 'Comentaris (0)' })).toBeInTheDocument()
+
+    // La fletxa plega la columna del costat (en queda la fletxa) i la torna a mostrar
+    await userEvent.click(screen.getByRole('button', { name: 'Amaga el panell del costat' }))
+    expect(screen.queryByRole('region', { name: 'Vestuari de Laia' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mostra el panell del costat' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('region', { name: 'Informació addicional · Laia' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra el panell del costat' }))
+    // La creu ho tanca tot
     await userEvent.click(screen.getByRole('button', { name: 'Tanca el vestuari' }))
     expect(screen.queryByRole('region', { name: /Vestuari de/ })).toBeNull()
+    expect(screen.queryByRole('region', { name: /Informació addicional/ })).toBeNull()
+  })
+
+  it("cada peça recorda l'escena (amb la persona triada) per tornar-hi des de la fitxa", async () => {
+    vi.mocked(vestuariApi.peces).mockResolvedValue(inventari)
+    munta()
+    await screen.findByRole('heading', { name: 'Jota' })
+    await userEvent.click(aLEscenari('Lioba'))
+    await userEvent.click(await screen.findByRole('link', { name: 'Faldilla vermella' }))
+    expect(ubicacio()).toBe('/entitat/1/vestuari/peces/20')
+    const { from } = estatNavegacio()
+    expect(from.pathname).toBe('/entitat/1/espectacles/3/actuacions/7/escenes/1')
+    expect(from.state.seleccionat).toBe(10)
+    expect(from.state.actuacio.id).toBe(7)
+  })
+
+  it('en tornar de la fitxa, la persona que estava triada ho continua estant', async () => {
+    vi.mocked(vestuariApi.peces).mockResolvedValue(inventari)
+    muntaPagina(<EscenaActuacio />, {
+      patro: '/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId/escenes/:escenaId',
+      ruta: '/entitat/1/espectacles/3/actuacions/7/escenes/1',
+      estat: { actuacio: ambVestuari(), seleccionat: 10 },
+    })
+    expect(await screen.findByRole('region', { name: 'Vestuari de Lioba' })).toBeInTheDocument()
+    expect(aLEscenari('Lioba')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it("mentre es carrega l'inventari, o si falla", async () => {
@@ -313,6 +364,9 @@ describe("el vestuari, dins de l'esborrany (Editar vestuari)", () => {
     const despres = within(screen.getByRole('region', { name: 'Vestuari de Lioba' }))
     expect(despres.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Faldilla vermella', 'Gipó', 'Faldilla blava'])
     expect(aLEscenari('Lioba')).toHaveAttribute('aria-pressed', 'true')
+    // La creu el tanca i torna la llista de persones
+    await userEvent.click(screen.getByRole('button', { name: 'Tanca el vestuari' }))
+    expect(screen.getByText('Persones que hi participen')).toBeInTheDocument()
 
     // Guardar ho passa a l'esborrany, i el Guardar de l'actuació ho desa
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -361,26 +415,82 @@ describe("el vestuari, dins de l'esborrany (Editar vestuari)", () => {
     expect(screen.getByRole('link', { name: 'Torna enrere sense guardar' })).toBeInTheDocument()
   })
 
-  it('vestuari utilitzat: treure peces i escriure la descripció; sortir sense guardar ho pregunta', async () => {
+  it('vestuari utilitzat: treure peces; sortir sense guardar ho pregunta', async () => {
     vi.mocked(vestuariApi.peces).mockResolvedValue(inventari)
     await editaJota()
     await userEvent.click(await screen.findByRole('button', { name: 'Editar vestuari' }))
     await userEvent.click(screen.getByRole('button', { name: 'Vestuari utilitzat' }))
     expect(screen.getByText('Faldilla vermella', { selector: '.vestuari__nom' })).toBeInTheDocument()
-    const descripcio = screen.getByRole('textbox', { name: 'Descripció del figurí' })
-    expect(descripcio).toHaveValue('Amb el mocador lligat')
-    await userEvent.clear(descripcio)
-    await userEvent.type(descripcio, 'Amb barretina')
+    // La descripció ja no s'escriu aquí
+    expect(screen.queryByRole('textbox')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Treure Faldilla vermella' }))
     expect(screen.getByText('Lioba encara no porta cap peça en aquesta escena.')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: "Torna a l'escenari" }))
     const panell = within(screen.getByRole('region', { name: 'Vestuari de Lioba' }))
     expect(panell.getByText('Encara no porta cap peça en aquesta escena.')).toBeInTheDocument()
-    expect(panell.getByText('Amb barretina')).toBeInTheDocument()
     // Hi ha canvis: sortir pregunta
     await userEvent.click(screen.getByRole('button', { name: 'Torna enrere sense guardar' }))
     expect(screen.getByRole('dialog', { name: 'Vols sortir sense guardar?' })).toBeInTheDocument()
+  })
+
+  it("la descripció s'escriu a sota de l'escenari i es desa amb l'actuació; la columna del costat es plega", async () => {
+    vi.mocked(vestuariApi.peces).mockResolvedValue(inventari)
+    await editaJota()
+    const info = within(screen.getByRole('region', { name: 'Informació addicional · Lioba' }))
+    const descripcio = info.getByRole('textbox', { name: 'Descripció del figurí' })
+    expect(descripcio).toHaveValue('Amb el mocador lligat')
+    await userEvent.clear(descripcio)
+    await userEvent.type(descripcio, 'Amb barretina')
+
+    // Plegar la columna amaga el vestuari (i la llista de persones), però no la informació de sota
+    await userEvent.click(screen.getByRole('button', { name: 'Amaga el panell del costat' }))
+    expect(screen.queryByRole('region', { name: 'Vestuari de Lioba' })).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Descripció del figurí' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra el panell del costat' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(actuacioApi.desa).toHaveBeenCalledWith(1, 3, 7, expect.objectContaining({
+      escenes: [
+        {
+          escenaId: 1,
+          posicions: [
+            { perfilId: 10, x: 200, y: 500, peces: [20], descripcio: 'Amb barretina' },
+            { perfilId: 11, x: 700, y: 500, peces: [21], descripcio: '' },
+          ],
+        },
+        { escenaId: 2, posicions: [] },
+      ],
+    }))
+  })
+
+  it("editant, es pot comentar qui ja era a l'escenari guardat; qui s'hi acaba de posar, encara no", async () => {
+    vi.mocked(vestuariApi.peces).mockResolvedValue(inventari)
+    vi.mocked(comentariApi.llista).mockResolvedValue([
+      { id: 1, perfilId: 20, autor: 'Anna', cos: 'Ben lligat', data: '2026-12-20T10:00:00.000Z', respostaA: null, pucEliminar: false },
+    ])
+    vi.mocked(espectacleApi.detall).mockResolvedValue(espectacle)
+    muntaPagina(<EsborranyActuacioLayout />, {
+      patro: '/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId/editar',
+      ruta: '/entitat/1/espectacles/3/actuacions/7/editar/escenes/2',
+      estat: { actuacio: ambVestuari({ escenes: [ambVestuari().escenes[0], { escenaId: 2, nom: 'Final', posicions: [{ perfilId: 10, x: 200, y: 500, peces: [], descripcio: '', comentaris: 1 }] }] }) },
+      fills,
+    })
+    await screen.findByRole('heading', { name: 'Final' })
+    await userEvent.click(aLEscenari('Lioba'))
+    const info = within(screen.getByRole('region', { name: 'Informació addicional · Lioba' }))
+    await userEvent.click(info.getByRole('button', { name: 'Comentaris (1)' }))
+    expect(await info.findByText('Ben lligat')).toBeInTheDocument()
+    expect(comentariApi.llista).toHaveBeenCalledWith({ entitatId: 1, espectacleId: 3, actuacioId: 7, escenaId: 2, perfilId: 10 })
+
+    // La Laia s'hi acaba de posar: encara no té figurí guardat
+    await userEvent.click(screen.getByRole('button', { name: 'Tanca el vestuari' }))
+    await userEvent.click(deLaLlista('Laia'))
+    await userEvent.click(aLEscenari('Laia'))
+    const laia = within(screen.getByRole('region', { name: 'Informació addicional · Laia' }))
+    await userEvent.click(laia.getByRole('button', { name: 'Comentaris' }))
+    expect(laia.getByText("Podràs comentar quan hagis guardat l'actuació.")).toBeInTheDocument()
   })
 
   it("la informació de la persona: edat, gènere i la plantilla de l'entitat (o un guió si no en té)", async () => {
@@ -454,5 +564,210 @@ describe("el vestuari, dins de l'esborrany (Editar vestuari)", () => {
     await editaJota()
     await userEvent.click(screen.getByRole('button', { name: 'Editar vestuari' }))
     expect(screen.getByText('Carregant…')).toBeInTheDocument()
+  })
+})
+
+// ---------- Els comentaris del figurí (des del detall) ----------
+describe('els comentaris del figurí', () => {
+  const comentari = (c: Partial<ComentariDto>): ComentariDto => ({
+    id: 1,
+    perfilId: 20,
+    autor: 'Anna',
+    cos: 'La faixa va per sobre del gipó',
+    data: new Date(2026, 11, 20, 18, 5).toISOString(),
+    respostaA: null,
+    pucEliminar: false,
+    ...c,
+  })
+  const inicials = [
+    comentari({}),
+    comentari({ id: 2, perfilId: 10, autor: 'Lioba', cos: 'Gràcies!', respostaA: 1, pucEliminar: true }),
+    comentari({ id: 3, perfilId: 10, autor: 'Lioba', cos: 'I el mocador?', pucEliminar: true }),
+  ]
+  const figuri = { entitatId: 1, espectacleId: 3, actuacioId: 7, escenaId: 1, perfilId: 10 }
+  const obre = async () => {
+    vi.mocked(vestuariApi.peces).mockResolvedValue(inventari)
+    muntaPagina(<EscenaActuacio />, {
+      patro: '/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId/escenes/:escenaId',
+      ruta: '/entitat/1/espectacles/3/actuacions/7/escenes/1',
+      estat: { actuacio: ambVestuari() },
+    })
+    await screen.findByRole('heading', { name: 'Jota' })
+    await userEvent.click(aLEscenari('Lioba'))
+    await userEvent.click(screen.getByRole('button', { name: 'Comentaris (2)' }))
+  }
+  const deComentari = (autor: string, n = 0) => within(screen.getAllByRole('article', { name: `Comentari de ${autor}` })[n])
+
+  it("es llegeixen amb les respostes; el número s'actualitza i torna al detall", async () => {
+    vi.mocked(comentariApi.llista).mockResolvedValue(inicials)
+    await obre()
+    expect(comentariApi.llista).toHaveBeenCalledWith(figuri)
+    expect(await screen.findByText('La faixa va per sobre del gipó')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Comentaris (3)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(deComentari('Anna').getByText('20/12/2026 18:05')).toBeInTheDocument()
+    // La resposta va dins del comentari que respon, amb "@nom" de qui respon; tots es poden respondre
+    const anna = screen.getByRole('article', { name: 'Comentari de Anna' }).closest('li')!
+    expect(within(anna).getByText('Gràcies!')).toBeInTheDocument()
+    expect(deComentari('Lioba').getByText('@Anna')).toBeInTheDocument()
+    expect(deComentari('Anna').getByRole('button', { name: 'Respondre' })).toBeInTheDocument()
+    expect(deComentari('Anna').queryByRole('button', { name: 'Eliminar' })).toBeNull()
+    expect(deComentari('Lioba').getByRole('button', { name: 'Respondre' })).toBeInTheDocument()
+    expect(deComentari('Lioba').getByRole('button', { name: 'Eliminar' })).toBeInTheDocument()
+    expect(deComentari('Lioba', 1).queryByText(/^@/)).toBeNull()
+
+    await userEvent.click(screen.getByRole('link', { name: 'Torna enrere' }))
+    expect(estatNavegacio().actuacio.escenes[0].posicions.map((p: { comentaris: number }) => p.comentaris)).toEqual([3, 0])
+  })
+
+  it('sense comentaris, ho diu; escriure-ne un el publica i buida el camp', async () => {
+    vi.mocked(comentariApi.crea).mockResolvedValue([comentari({ perfilId: 10, autor: 'Lioba', cos: 'Em va petita', pucEliminar: true })])
+    await obre()
+    expect(await screen.findByText('Encara no hi ha cap comentari.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Comentaris (0)' })).toBeInTheDocument()
+    const camp = screen.getByRole('textbox', { name: 'Escriu un comentari' })
+    expect(camp).toHaveAttribute('maxLength', String(COMENTARI_MAX))
+    expect(screen.getByRole('button', { name: 'Publicar' })).toBeDisabled()
+    await userEvent.type(camp, '   ')
+    expect(screen.getByRole('button', { name: 'Publicar' })).toBeDisabled()
+    await userEvent.type(camp, ' Em va petita ')
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(comentariApi.crea).toHaveBeenCalledWith(figuri, { cos: 'Em va petita', respostaA: null })
+    expect(screen.getByText('Em va petita')).toBeInTheDocument()
+    expect(camp).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Comentaris (1)' })).toBeInTheDocument()
+  })
+
+  it("respondre un comentari (i deixar-ho córrer); si no es pot publicar, diu per què", async () => {
+    vi.mocked(comentariApi.llista).mockResolvedValue(inicials)
+    await obre()
+    await screen.findByText('La faixa va per sobre del gipó')
+    await userEvent.click(deComentari('Anna').getByRole('button', { name: 'Respondre' }))
+    expect(screen.getByText('Responent a Anna')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'La teva resposta' })).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel·lar' }))
+    expect(screen.queryByText(/Responent a/)).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Escriu un comentari' })).toBeInTheDocument()
+
+    await userEvent.click(deComentari('Anna').getByRole('button', { name: 'Respondre' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'La teva resposta' }), 'Entesos')
+    vi.mocked(comentariApi.crea).mockRejectedValueOnce(new ApiError(400, "Només es pot respondre un comentari d'aquest figurí que no sigui una resposta."))
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent("Només es pot respondre un comentari d'aquest figurí")
+    // En tornar a escriure, l'error se'n va; un error de xarxa té el seu missatge
+    await userEvent.type(screen.getByRole('textbox', { name: 'La teva resposta' }), '!')
+    expect(screen.queryByRole('alert')).toBeNull()
+    vi.mocked(comentariApi.crea).mockRejectedValueOnce(new Error('xarxa'))
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent("No s'ha pogut publicar el comentari.")
+
+    vi.mocked(comentariApi.crea).mockResolvedValueOnce([...inicials, comentari({ id: 4, autor: 'Lioba', cos: 'Entesos!', respostaA: 1 })])
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(comentariApi.crea).toHaveBeenLastCalledWith(figuri, { cos: 'Entesos!', respostaA: 1 })
+    expect(screen.getByText('Entesos!')).toBeInTheDocument()
+    expect(screen.queryByText(/Responent a/)).toBeNull()
+  })
+
+  it("respondre una resposta: va a la mateixa llista, amb @nom de qui es respon", async () => {
+    vi.mocked(comentariApi.llista).mockResolvedValue(inicials)
+    await obre()
+    await screen.findByText('Gràcies!')
+    await userEvent.click(deComentari('Lioba').getByRole('button', { name: 'Respondre' }))
+    expect(screen.getByText('Responent a Lioba')).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: 'La teva resposta' }), 'De res')
+    vi.mocked(comentariApi.crea).mockResolvedValueOnce([
+      ...inicials,
+      comentari({ id: 4, cos: 'De res', respostaA: 2, pucEliminar: true }),
+    ])
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(comentariApi.crea).toHaveBeenCalledWith(figuri, { cos: 'De res', respostaA: 2 })
+    // Penja del comentari de l'Anna (el principal), al costat de la resposta de la Lioba
+    const respostes = within(screen.getAllByRole('article', { name: 'Comentari de Anna' })[0].closest('li')!.querySelector('ul')!)
+    expect(respostes.getAllByRole('article').map((a) => a.textContent)).toEqual([
+      expect.stringContaining('@Anna Gràcies!'),
+      expect.stringContaining('@Lioba De res'),
+    ])
+    // Eliminar la resposta de la Lioba avisa que també s'eliminarà la que se li ha fet
+    await userEvent.click(respostes.getAllByRole('button', { name: 'Eliminar' })[0])
+    expect(screen.getByRole('dialog', { name: 'Vols eliminar el comentari?' })).toHaveTextContent("També se n'eliminaran les respostes que se li han fet.")
+  })
+
+  it('un text massa llarg no es publica', async () => {
+    await obre()
+    const camp = await screen.findByRole('textbox', { name: 'Escriu un comentari' })
+    fireEvent.change(camp, { target: { value: 'x'.repeat(COMENTARI_MAX + 1) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(`El comentari no pot tenir més de ${COMENTARI_MAX} caràcters.`)
+    expect(comentariApi.crea).not.toHaveBeenCalled()
+  })
+
+  it('eliminar demana confirmació (i avisa de les respostes); si es responia, ja no', async () => {
+    vi.mocked(comentariApi.llista).mockResolvedValue(inicials.map((c) => ({ ...c, pucEliminar: true })))
+    await obre()
+    await screen.findByText('La faixa va per sobre del gipó')
+    // Es respon el de l'Anna, i s'elimina (amb la resposta de la Lioba)
+    await userEvent.click(deComentari('Anna').getByRole('button', { name: 'Respondre' }))
+    await userEvent.click(deComentari('Anna').getByRole('button', { name: 'Eliminar' }))
+    const finestra = screen.getByRole('dialog', { name: 'Vols eliminar el comentari?' })
+    expect(finestra).toHaveTextContent("També se n'eliminaran les respostes que se li han fet.")
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Cancel·lar' }))
+    expect(comentariApi.elimina).not.toHaveBeenCalled()
+
+    await userEvent.click(deComentari('Anna').getByRole('button', { name: 'Eliminar' }))
+    vi.mocked(comentariApi.elimina).mockRejectedValueOnce(new ApiError(403, 'Només pots eliminar els teus comentaris.'))
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Eliminar' }))
+    expect(within(finestra).getByText('Només pots eliminar els teus comentaris.')).toBeInTheDocument()
+    vi.mocked(comentariApi.elimina).mockRejectedValueOnce(new Error('xarxa'))
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Eliminar' }))
+    expect(within(finestra).getByText("No s'ha pogut eliminar el comentari.")).toBeInTheDocument()
+
+    vi.mocked(comentariApi.elimina).mockResolvedValueOnce([inicials[2]])
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Eliminar' }))
+    expect(comentariApi.elimina).toHaveBeenLastCalledWith(figuri, 1)
+    expect(finestra).not.toHaveAttribute('open')
+    expect(screen.queryByText('La faixa va per sobre del gipó')).toBeNull()
+    expect(screen.queryByText(/Responent a/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Comentaris (1)' })).toBeInTheDocument()
+
+    // Un comentari sense respostes avisa sense parlar-ne; eliminar-ne un altre no treu la resposta pendent
+    vi.mocked(comentariApi.elimina).mockResolvedValueOnce([])
+    await userEvent.click(deComentari('Lioba').getByRole('button', { name: 'Respondre' }))
+    await userEvent.click(deComentari('Lioba').getByRole('button', { name: 'Eliminar' }))
+    expect(finestra).toHaveTextContent('Aquesta acció no es pot desfer.')
+    expect(finestra).not.toHaveTextContent('respostes')
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Eliminar' }))
+    expect(screen.getByText('Encara no hi ha cap comentari.')).toBeInTheDocument()
+  })
+
+  it('eliminar una resposta', async () => {
+    vi.mocked(comentariApi.llista).mockResolvedValue(inicials)
+    vi.mocked(comentariApi.elimina).mockResolvedValueOnce([inicials[0], inicials[2]])
+    await obre()
+    await screen.findByText('Gràcies!')
+    await userEvent.click(deComentari('Lioba').getByRole('button', { name: 'Eliminar' }))
+    const finestra = screen.getByRole('dialog', { name: 'Vols eliminar el comentari?' })
+    expect(finestra).not.toHaveTextContent('respostes')
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Eliminar' }))
+    expect(comentariApi.elimina).toHaveBeenCalledWith(figuri, 2)
+    expect(screen.queryByText('Gràcies!')).toBeNull()
+  })
+
+  it('mentre es carreguen, si fallen, i si es tanca abans que arribin', async () => {
+    let resol: (v: unknown) => void = () => {}
+    vi.mocked(comentariApi.llista).mockReturnValueOnce(new Promise((r) => (resol = r)) as never)
+    await obre()
+    expect(within(screen.getByRole('region', { name: 'Informació addicional · Lioba' })).getByText('Carregant…')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Descripció' }))
+    resol(inicials)
+    expect(screen.getByRole('button', { name: 'Comentaris (2)' })).toBeInTheDocument()
+
+    let falla: (e: unknown) => void = () => {}
+    vi.mocked(comentariApi.llista).mockReturnValueOnce(new Promise((_, r) => (falla = r)) as never)
+    await userEvent.click(screen.getByRole('button', { name: 'Comentaris (2)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Descripció' }))
+    falla(new Error('tard'))
+
+    vi.mocked(comentariApi.llista).mockRejectedValueOnce(new Error('x'))
+    await userEvent.click(screen.getByRole('button', { name: 'Comentaris (2)' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("No s'han pogut carregar els comentaris.")
   })
 })

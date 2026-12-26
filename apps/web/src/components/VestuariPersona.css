@@ -56,8 +56,6 @@ a.vestuari-persona__peca:focus-visible { outline: 3px solid var(--blue); outline
 
 .vestuari-persona__nom { min-width: 0; overflow-wrap: anywhere; }
 
-.vestuari-persona__descripcio { margin: 0; color: #3d3a36; font-size: 0.9rem; white-space: pre-wrap; }
-
 /* El botó groc, a baix de tot */
 .vestuari-persona__edita {
   margin-top: auto;
