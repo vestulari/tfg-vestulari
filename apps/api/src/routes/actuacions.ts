@@ -1,18 +1,22 @@
 // API REST de les actuacions d'un espectacle (/entitats/:id/espectacles/:espectacleId/actuacions).
 // Es munta dins d'espectacles.ts. Tothom les pot mirar; crear, desar i eliminar només ho poden fer
-// els administradors.
+// els administradors. Hi pengen els comentaris dels figurins (comentaris.ts).
 
 import { Hono, type Context } from 'hono'
 import { primerDiaEstrena, validaActuacio, type EspectacleDetallDto } from '@tfg-vestulari/shared'
 import type { Env } from '../types'
 import { nomesAdmin } from '../middleware/entitat'
 import { llegeixCos, llegeixId } from '../lib/params'
+import { comentaris } from './comentaris'
 import * as actuacioRepo from '../repositories/actuacioRepository'
 import * as espectacleRepo from '../repositories/espectacleRepository'
 import * as pecaRepo from '../repositories/pecaRepository'
 import * as perfilRepo from '../repositories/perfilRepository'
 
 export const actuacions = new Hono<Env>()
+
+// Els comentaris del figurí de cada persona a cada escena
+actuacions.route('/:actuacioId/escenes/:escenaId/persones/:perfilId/comentaris', comentaris)
 
 const NO_TROBADA = 'Aquesta actuació no existeix.'
 const ESPECTACLE_NO_TROBAT = 'Aquest espectacle no existeix.'

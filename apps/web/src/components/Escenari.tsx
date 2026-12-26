@@ -2,7 +2,7 @@
 // editable, al costat hi ha la llista de les persones que actuen, que s'arrosseguen de la llista a l'escenari,
 // s'hi mouen, i se'n treuen arrossegant-les fora. També es pot fer tot amb el teclat. Si només es mira, només
 // hi ha l'escenari. Clicant una persona de l'escenari se selecciona, i al costat surt el panell que hi posi
-// qui el fa servir (el seu vestuari).
+// qui el fa servir (el seu vestuari) en lloc de la llista. La columna del costat es pot plegar amb la fletxa.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import {
@@ -66,6 +66,8 @@ export default function Escenari({ persones, posicions, editable, onCanvi, selec
   const ignoraClic = useRef(false);
   const [arrossegant, setArrossegant] = useState<Arrossegament | null>(null);
   const [anunci, setAnunci] = useState("");
+  // La columna del costat (la llista o el panell) plegada: només en queda la fletxa
+  const [plegat, setPlegat] = useState(false);
   // Després de posar o treure algú amb el teclat, on s'ha de posar el focus
   const [focus, setFocus] = useState<{ perfilId: number; on: "escenari" | "llista" } | null>(null);
 
@@ -224,13 +226,54 @@ export default function Escenari({ persones, posicions, editable, onCanvi, selec
     posa(p.perfilId, nova);
   }
 
+  // La llista de les persones que actuen (només editant), per posar-les a l'escenari
+  function llistaPersones() {
+    return (
+      <section className="escenari__persones" aria-labelledby="escenari-titol-persones">
+        <h2 id="escenari-titol-persones" className="escenari__titol">Persones que hi participen</h2>
+        {persones.length === 0 ? (
+          <p className="escenari__buit">
+            Encara no actua ningú en aquesta actuació. Afegeix-hi persones des de l'actuació.
+          </p>
+        ) : (
+          <ul className="escenari__llista">
+            {persones.map((p) => {
+              const dalt = posicions.some((q) => q.perfilId === p.perfilId);
+              return (
+                <li key={p.perfilId}>
+                  <button
+                    ref={(el) => {
+                      if (el) llista.current.set(p.perfilId, el);
+                      else llista.current.delete(p.perfilId);
+                    }}
+                    type="button"
+                    className={`escenari__persona${dalt ? " escenari__persona--dalt" : ""}`}
+                    disabled={dalt}
+                    title={dalt ? "Ja és a l'escenari" : undefined}
+                    onPointerDown={(e) => comenca(e, p.perfilId, "llista")}
+                    onClick={() => posaDesDeLaLlista(p.perfilId)}
+                  >
+                    <IconaPersona className="escenari__icona" />
+                    <span className="escenari__nom">{p.nom}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    );
+  }
+
   const desti = arrossegant?.mogut ? onQuedaria(arrossegant) : null;
   const seleccionable = editable || onSelecciona !== undefined;
   const ambPanell = seleccionat !== null && panell !== undefined;
+  const ambColumna = editable || ambPanell;
+  const classeArrel = ambColumna ? (plegat ? " escenari--plegat" : "") : " escenari--lectura";
   const ocupat = arrossegant && desti ? !lliure(desti, arrossegant.perfilId, posicions) : false;
 
   return (
-    <div className={`escenari${editable || ambPanell ? "" : " escenari--lectura"}`}>
+    <div className={`escenari${classeArrel}`}>
       <div className="escenari__columna">
         <div
           ref={escenariRef}
@@ -296,43 +339,27 @@ export default function Escenari({ persones, posicions, editable, onCanvi, selec
         )}
       </div>
 
-      {ambPanell && <div className="escenari__panell">{panell}</div>}
-
-      {editable && !ambPanell && (
-        <section className="escenari__persones" aria-labelledby="escenari-titol-persones">
-          <h2 id="escenari-titol-persones" className="escenari__titol">Persones que hi participen</h2>
-          {persones.length === 0 ? (
-            <p className="escenari__buit">
-              Encara no actua ningú en aquesta actuació. Afegeix-hi persones des de l'actuació.
-            </p>
-          ) : (
-            <ul className="escenari__llista">
-              {persones.map((p) => {
-                const dalt = posicions.some((q) => q.perfilId === p.perfilId);
-                return (
-                  <li key={p.perfilId}>
-                    <button
-                      ref={(el) => {
-                        if (el) llista.current.set(p.perfilId, el);
-                        else llista.current.delete(p.perfilId);
-                      }}
-                      type="button"
-                      className={`escenari__persona${dalt ? " escenari__persona--dalt" : ""}`}
-                      disabled={dalt}
-                      title={dalt ? "Ja és a l'escenari" : undefined}
-                      onPointerDown={(e) => comenca(e, p.perfilId, "llista")}
-                      onClick={() => posaDesDeLaLlista(p.perfilId)}
-                    >
-                      <IconaPersona className="escenari__icona" />
-                      <span className="escenari__nom">{p.nom}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+      {ambColumna && (
+        <div className={`escenari__costat${plegat ? " escenari__costat--plegat" : ""}`}>
+          <button
+            type="button"
+            className="escenari__plega"
+            aria-expanded={!plegat}
+            aria-controls="escenari-costat"
+            aria-label={plegat ? "Mostra el panell del costat" : "Amaga el panell del costat"}
+            title={plegat ? "Mostra el panell del costat" : "Amaga el panell del costat"}
+            onClick={() => setPlegat((p) => !p)}
+          >
+            <span aria-hidden="true">{plegat ? "◂" : "▸"}</span>
+          </button>
+          {!plegat && (
+            <div id="escenari-costat">
+              {ambPanell ? <div className="escenari__panell">{panell}</div> : llistaPersones()}
+            </div>
           )}
-        </section>
+        </div>
       )}
+
 
       {editable && (
         <p id="escenari-ajuda" className="escenari__ajuda">

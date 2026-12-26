@@ -37,13 +37,21 @@ Components visuals de React reutilitzables
   Si només es mira, no hi ha la llista: només l'escenari amb qui hi surt i el públic.
   Si la pantalla ho demana (onSelecciona), clicar una persona de l'escenari la selecciona (vora blava) i al costat
   surt el panell que li passa la pantalla en lloc de la llista; un clic a un lloc buit de l'escenari la deselecciona.
-  Moure una persona li conserva el vestuari.
+  Moure una persona li conserva el vestuari. La columna del costat (la llista o el panell) es plega sencera amb la
+  fletxa, i en queda només la fletxa per tornar-la a mostrar.
 - VestuariPersona: el panell "Vestuari de ..." del costat de l'escenari: les peces que porta la persona en aquella
-  escena (foto i nom), la descripció del figurí i, si es pot editar, el botó "Editar vestuari". Si només es mira,
-  cada peça porta a la seva fitxa.
+  escena (foto i nom). Si es pot editar, a sota hi ha el botó "Editar vestuari"; si només es mira, cada peça porta
+  a la seva fitxa.
+- InformacioFiguri: l'apartat "Informació addicional" de sota de l'escenari, quan hi ha algú seleccionat, amb dues
+  pestanyes: Descripció (la primera; editant s'hi escriu, si no només es llegeix) i Comentaris (N). Si el figurí
+  encara no està guardat, diu que s'hi podrà comentar quan es guardi l'actuació.
+- ComentarisFiguri: els comentaris del figurí (la pestanya Comentaris), com a Instagram: sota de cada comentari, totes
+  les seves respostes en una sola llista; qualsevol comentari es pot respondre, i la resposta comença amb "@nom" de
+  qui es respon. Cadascú pot eliminar els seus i els administradors qualsevol (amb confirmació, que avisa si també
+  s'eliminaran les respostes que se li han fet). Es desen a l'instant.
 - EditaVestuari: la pantalla "Vestuari per {escena}" per editar el figurí d'una persona, amb tres pestanyes:
   Informació (edat, gènere i la plantilla del seu perfil, per saber-ne la talla), Vestuari utilitzat (les peces que
-  porta, per treure-les, i la descripció del figurí) i Vestuari disponible (les peces que no porta ningú en aquesta
+  porta, per treure-les) i Vestuari disponible (les peces que no porta ningú en aquesta
   escena, amb el cercador i el filtre per tipus; "Afegir N peces" les hi posa i torna a l'escenari).
   No és una ruta: és un mode de l'escenari, i els canvis no es desen fins al Guardar de l'actuació.
 - LlistaEscenes: la llista editable de les escenes d'un espectacle. S'ordenen arrossegant la icona ≡ (ratolí o dit)

@@ -367,7 +367,7 @@ function Edicio() {
       <Confirmacio
         obert={esborrant}
         titol="Vols treure les persones seleccionades?"
-        missatge={`Es trauran de l'actuació ${nomsTriats}. Quan guardis l'actuació, també desapareixeran de totes les escenes, amb la seva posició i el vestuari que hi porten.`}
+        missatge={`Es trauran de l'actuació ${nomsTriats}. Quan guardis l'actuació, també desapareixeran de totes les escenes, amb la seva posició, el vestuari que hi porten i els seus comentaris.`}
         textAccepta="Esborrar seleccionats"
         perillosa
         onAccepta={esborra}

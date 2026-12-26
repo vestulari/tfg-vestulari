@@ -39,6 +39,7 @@ vi.mock('@api/repositories/pecaRepository')
 vi.mock('@api/repositories/colorRepository')
 vi.mock('@api/repositories/espectacleRepository')
 vi.mock('@api/repositories/actuacioRepository')
+vi.mock('@api/repositories/comentariRepository')
 vi.mock('@api/lib/imatges')
 
 // Abans de cada test, les imatges fan el més senzill: la URL és "url:" + la clau, el cos es llegeix

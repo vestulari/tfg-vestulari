@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, apiFitxer } from '@web/adapters/api/ApiClient'
 import { actuacioApi } from '@web/adapters/api/ActuacioApi'
+import { comentariApi } from '@web/adapters/api/ComentariApi'
 import { entitatApi } from '@web/adapters/api/EntitatApi'
 import { espectacleApi } from '@web/adapters/api/EspectacleApi'
 import { invitacioApi } from '@web/adapters/api/InvitacioAPI'
@@ -26,12 +27,18 @@ beforeEach(() => {
 type Cas = [string, () => Promise<unknown>, string, string | undefined, string | undefined]
 
 const dades = { nom: 'X' } as never
+const figuri = { entitatId: 1, espectacleId: 2, actuacioId: 3, escenaId: 4, perfilId: 5 }
+const comentaris = '/entitats/1/espectacles/2/actuacions/3/escenes/4/persones/5/comentaris'
 const casos: Cas[] = [
   // Actuacions
   ['actuacio.detall', () => actuacioApi.detall(1, 2, 3), '/entitats/1/espectacles/2/actuacions/3', undefined, undefined],
   ['actuacio.crea', () => actuacioApi.crea(1, 2, dades), '/entitats/1/espectacles/2/actuacions', 'POST', '{"nom":"X"}'],
   ['actuacio.desa', () => actuacioApi.desa(1, 2, 3, dades), '/entitats/1/espectacles/2/actuacions/3', 'PUT', '{"nom":"X"}'],
   ['actuacio.elimina', () => actuacioApi.elimina(1, 2, 3), '/entitats/1/espectacles/2/actuacions/3', 'DELETE', undefined],
+  // Comentaris dels figurins
+  ['comentari.llista', () => comentariApi.llista(figuri), `${comentaris}`, undefined, undefined],
+  ['comentari.crea', () => comentariApi.crea(figuri, dades), `${comentaris}`, 'POST', '{"nom":"X"}'],
+  ['comentari.elimina', () => comentariApi.elimina(figuri, 9), `${comentaris}/9`, 'DELETE', undefined],
   // Entitats
   ['entitat.llistaMeves', () => entitatApi.llistaMeves(), '/me/entitats', undefined, undefined],
   ['entitat.detall', () => entitatApi.detall(1), '/entitats/1', undefined, undefined],

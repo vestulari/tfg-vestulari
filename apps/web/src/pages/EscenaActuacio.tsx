@@ -1,10 +1,11 @@
 // Escenari d'una escena dins d'una actuació: on és cada persona que hi surt i quin vestuari (figurí) porta.
-// Des del detall de l'actuació només es mira (clicant una persona es veu el seu vestuari); mentre es crea o
+// Des del detall de l'actuació només es mira (clicant una persona es veu el seu vestuari, i s'hi poden llegir
+// i escriure comentaris, que es desen a l'instant); mentre es crea o
 // s'edita l'actuació (dins de l'esborrany), s'hi arrosseguen les persones, se'ls edita el vestuari i Guardar
 // torna al formulari. No es desa res a l'API fins que es guarda el formulari de l'actuació.
 
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { ActuacioDetallDto, PecaResumDto, PosicioEscenariDto } from "@tfg-vestulari/shared";
 import { ApiError } from "../adapters/api/ApiClient";
 import { actuacioApi } from "../adapters/api/ActuacioApi";
@@ -12,8 +13,10 @@ import { vestuariApi } from "../adapters/api/VestuariApi";
 import BotoEnrere from "../components/BotoEnrere";
 import Capcalera from "../components/Capcalera";
 import Confirmacio from "../components/Confirmacio";
+import ComentarisFiguri from "../components/ComentarisFiguri";
 import EditaVestuari, { type Figuri } from "../components/EditaVestuari";
 import Escenari from "../components/Escenari";
+import InformacioFiguri from "../components/InformacioFiguri";
 import VestuariPersona from "../components/VestuariPersona";
 import { useEntitat } from "../context/EntitatContext";
 import { useEsborranyActuacioOpcional } from "../context/EsborranyActuacioContext";
@@ -69,7 +72,8 @@ function pecesDe(ids: number[], inventari: PecaResumDto[] | null): PecaResumDto[
   return ids.flatMap((id) => inventari.filter((p) => p.id === id));
 }
 
-// Només per mirar: l'actuació la passa el detall (si no, es demana a l'API)
+// Només per mirar: l'actuació la passa el detall (si no, es demana a l'API). En tornar de la fitxa d'una peça,
+// la persona que estava seleccionada hi torna a ser.
 function Lectura() {
   const entitat = useEntitat();
   const { espectacleId, actuacioId, escenaId } = useParams();
@@ -78,7 +82,10 @@ function Lectura() {
   const passada = useDadaPassada<ActuacioDetallDto>("actuacio", id);
   const [actuacio, setActuacio] = useState<ActuacioDetallDto | null>(passada);
   const [error, setError] = useState<string | null>(null);
-  const [seleccionat, setSeleccionat] = useState<number | null>(null);
+  const ubicacio = useLocation();
+  const [seleccionat, setSeleccionat] = useState<number | null>(
+    (ubicacio.state as { seleccionat?: number } | null)?.seleccionat ?? null
+  );
   const { inventari, error: errorInventari } = useInventari(entitat.id);
 
   useEffect(() => {
@@ -103,6 +110,20 @@ function Lectura() {
   const posicio = escena?.posicions.find((p) => p.perfilId === seleccionat);
   const persona = actuacio?.persones.find((p) => p.perfilId === seleccionat);
 
+  // Apunta quants comentaris té ara el figurí de la persona triada (per al número de la pestanya i per al detall)
+  function recompte(nombre: number) {
+    setActuacio((a) =>
+      a && {
+        ...a,
+        escenes: a.escenes.map((e) =>
+          e.escenaId !== escena?.escenaId
+            ? e
+            : { ...e, posicions: e.posicions.map((p) => (p.perfilId === seleccionat ? { ...p, comentaris: nombre } : p)) }
+        ),
+      }
+    );
+  }
+
   return (
     <div className="edita-espectacle">
       <Capcalera entitat={entitat} seccio={actuacio?.espectacleNom ?? "Escena"} mostraInvitacions={false} />
@@ -115,26 +136,50 @@ function Lectura() {
         {!error && !actuacio && <p>Carregant…</p>}
         {actuacio && !escena && <p>{NO_HI_ES}</p>}
         {actuacio && escena && (
-          <Escenari
-            persones={actuacio.persones}
-            posicions={escena.posicions}
-            editable={false}
-            seleccionat={seleccionat}
-            onSelecciona={setSeleccionat}
-            panell={
-              posicio &&
-              persona && (
-                <VestuariPersona
-                  nom={persona.nom}
-                  peces={pecesDe(posicio.peces, inventari)}
-                  descripcio={posicio.descripcio}
-                  errorInventari={errorInventari}
-                  rutaPeca={(pecaId) => `/entitat/${entitat.id}/vestuari/peces/${pecaId}`}
-                  onTanca={() => setSeleccionat(null)}
-                />
-              )
-            }
-          />
+          <>
+            <Escenari
+              persones={actuacio.persones}
+              posicions={escena.posicions}
+              editable={false}
+              seleccionat={seleccionat}
+              onSelecciona={setSeleccionat}
+              panell={
+                posicio &&
+                persona && (
+                  <VestuariPersona
+                    nom={persona.nom}
+                    peces={pecesDe(posicio.peces, inventari)}
+                    errorInventari={errorInventari}
+                    rutaPeca={(pecaId) => `/entitat/${entitat.id}/vestuari/peces/${pecaId}`}
+                    estatPeca={{ from: { ...ubicacio, state: { actuacio, seleccionat } } }}
+                    onTanca={() => setSeleccionat(null)}
+                  />
+                )
+              }
+            />
+            {posicio && persona && (
+              <InformacioFiguri
+                key={persona.perfilId}
+                nom={persona.nom}
+                descripcio={posicio.descripcio}
+                comentaris={{
+                  nombre: posicio.comentaris,
+                  contingut: (
+                    <ComentarisFiguri
+                      figuri={{
+                        entitatId: entitat.id,
+                        espectacleId: idEspectacle,
+                        actuacioId: id,
+                        escenaId: escena.escenaId,
+                        perfilId: persona.perfilId,
+                      }}
+                      onRecompte={recompte}
+                    />
+                  ),
+                }}
+              />
+            )}
+          </>
         )}
       </main>
     </div>
@@ -148,11 +193,13 @@ const clau = (posicions: PosicioEscenariDto[]) =>
 // Editant l'esborrany: els canvis (posicions i vestuari) es fan en una còpia, i només passen a l'esborrany en
 // donar a Guardar. Si se surt amb la fletxa amb canvis sense guardar, primer es pregunta. "Editar vestuari"
 // canvia la pantalla per la de triar peces, sense canviar de ruta, i en tornar la persona segueix triada.
+// A sota de l'escenari s'escriu la descripció del figurí; els comentaris, que es desen a l'instant, només hi són
+// per a qui ja era a l'escenari d'aquesta escena a l'actuació guardada.
 function Edicio() {
   const entitat = useEntitat();
   const navega = useNavigate();
   const { escenaId } = useParams();
-  const { espectacle, esborrany, actualitza, rutaFormulari } = useEsborranyActuacioOpcional()!;
+  const { espectacle, original, esborrany, actualitza, rutaFormulari } = useEsborranyActuacioOpcional()!;
 
   const escena = esborrany.escenes.find((e) => String(e.escenaId) === escenaId);
   // Només hi surten les persones que actuen (si se n'ha tret alguna, ja no hi és)
@@ -161,6 +208,8 @@ function Edicio() {
   const [sortint, setSortint] = useState(false);
   const [seleccionat, setSeleccionat] = useState<number | null>(null);
   const [editantVestuari, setEditantVestuari] = useState(false);
+  // Quants comentaris té ara cada figurí (per perfil), un cop se n'han llegit o escrit
+  const [recomptes, setRecomptes] = useState<Record<number, number>>({});
   const { inventari, error: errorInventari } = useInventari(entitat.id);
 
   // Passa les posicions a l'esborrany i torna al formulari
@@ -177,6 +226,10 @@ function Edicio() {
   const canviat = clau(posicions) !== clau(inicials);
   const posicio = posicions.find((p) => p.perfilId === seleccionat);
   const persona = esborrany.persones.find((p) => p.perfilId === seleccionat);
+  // El figurí guardat de la persona triada, si n'hi ha (només així s'hi pot comentar)
+  const guardada = original?.escenes
+    .find((e) => e.escenaId === escena?.escenaId)
+    ?.posicions.find((p) => p.perfilId === seleccionat);
 
   if (escena && editantVestuari && posicio && persona) {
     // Les peces que ja porten els altres en aquesta escena no es poden repetir
@@ -224,7 +277,6 @@ function Edicio() {
                   <VestuariPersona
                     nom={persona.nom}
                     peces={pecesDe(posicio.peces, inventari)}
-                    descripcio={posicio.descripcio}
                     errorInventari={errorInventari}
                     onEdita={() => setEditantVestuari(true)}
                     onTanca={() => setSeleccionat(null)}
@@ -232,6 +284,33 @@ function Edicio() {
                 )
               }
             />
+            {posicio && persona && (
+              <InformacioFiguri
+                key={persona.perfilId}
+                nom={persona.nom}
+                descripcio={posicio.descripcio}
+                onDescripcio={(descripcio) => canviaFiguri({ peces: posicio.peces, descripcio })}
+                comentaris={
+                  original && guardada
+                    ? {
+                        nombre: recomptes[persona.perfilId] ?? guardada.comentaris,
+                        contingut: (
+                          <ComentarisFiguri
+                            figuri={{
+                              entitatId: entitat.id,
+                              espectacleId: espectacle.id,
+                              actuacioId: original.id,
+                              escenaId: escena.escenaId,
+                              perfilId: persona.perfilId,
+                            }}
+                            onRecompte={(n) => setRecomptes((r) => ({ ...r, [persona.perfilId]: n }))}
+                          />
+                        ),
+                      }
+                    : null
+                }
+              />
+            )}
             <div className="formulari__accions">
               <button type="button" className="formulari__confirma" onClick={guarda}>
                 Guardar

@@ -633,6 +633,20 @@ describe("l'escenari", () => {
     expect(v.errorPosicions([{ perfilId: 9, x: 0, y: 0 }])).toBe("Una persona queda fora de l'escenari.")
   })
 
+  it('errorComentari i validaComentari: el text (net) i, si és una resposta, a quin comentari respon', () => {
+    expect(v.errorComentari('  ')).toBe('El comentari no pot estar buit.')
+    expect(v.errorComentari('x'.repeat(v.COMENTARI_MAX))).toBeNull()
+    expect(v.errorComentari('x'.repeat(v.COMENTARI_MAX + 1))).toBe(`El comentari no pot tenir més de ${v.COMENTARI_MAX} caràcters.`)
+    expect(v.validaComentari({ cos: '  Va per sobre  ' })).toEqual({ ok: true, dades: { cos: 'Va per sobre', respostaA: null } })
+    expect(v.validaComentari({ cos: 'Gràcies', respostaA: 4 })).toEqual({ ok: true, dades: { cos: 'Gràcies', respostaA: 4 } })
+    expect(v.validaComentari({ cos: 'Gràcies', respostaA: null })).toEqual({ ok: true, dades: { cos: 'Gràcies', respostaA: null } })
+    expect(v.validaComentari(null)).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v.validaComentari({ cos: 3 })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v.validaComentari({ cos: 'x', respostaA: '4' })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v.validaComentari({ cos: 'x', respostaA: 0 })).toEqual({ ok: false, error: 'Dades no vàlides.' })
+    expect(v.validaComentari({ cos: '' })).toEqual({ ok: false, error: 'El comentari no pot estar buit.' })
+  })
+
   it('errorFigurins: peces repetides (a la mateixa persona o entre persones) i descripció massa llarga', () => {
     const persones = new Map([[3, 'Anna'], [4, 'Pau']])
     const peces = new Map([[20, 'Faldilla']])

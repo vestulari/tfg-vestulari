@@ -274,7 +274,7 @@ export default function EspectacleDetall() {
       <DialegTria
         obert={triantCopia}
         titol="A partir de quina actuació?"
-        missatge="Es copiarà tot menys la data (escenes, persones, posicions i vestuari), però no es desarà res fins que no guardis."
+        missatge="Es copiarà tot menys la data (escenes, persones, posicions i vestuari, però no els comentaris), i no es desarà res fins que no guardis."
         opcions={(e?.actuacions ?? []).map((a) => ({ valor: a.id, etiqueta: a.nom, detall: dataCurta(a.data) }))}
         textBuit="Aquest espectacle encara no té cap actuació."
         onTria={([de]) => navega(`${base}/${id}/actuacions/nova?de=${de}`)}

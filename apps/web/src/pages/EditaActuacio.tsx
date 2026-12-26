@@ -10,7 +10,6 @@ import {
   errorDataActuacio,
   errorNomActuacio,
   primerDiaEstrena,
-  type ActuacioEscenaDto,
 } from "@tfg-vestulari/shared";
 import { ApiError } from "../adapters/api/ApiClient";
 import { actuacioApi } from "../adapters/api/ActuacioApi";
@@ -18,7 +17,7 @@ import BotoEnrere from "../components/BotoEnrere";
 import Capcalera from "../components/Capcalera";
 import Confirmacio from "../components/Confirmacio";
 import DialegTria from "../components/DialegTria";
-import { useEsborranyActuacio } from "../context/EsborranyActuacioContext";
+import { useEsborranyActuacio, type EscenaEsborrany } from "../context/EsborranyActuacioContext";
 import { useEntitat } from "../context/EntitatContext";
 import { filtraEnter } from "../lib/enters";
 import { textPersones } from "../lib/actuacions";
@@ -40,7 +39,7 @@ export default function EditaActuacio() {
     useEsborranyActuacio();
 
   const [afegint, setAfegint] = useState(false);
-  const [perTreure, setPerTreure] = useState<ActuacioEscenaDto | null>(null);
+  const [perTreure, setPerTreure] = useState<EscenaEsborrany | null>(null);
   const [confirmant, setConfirmant] = useState(false);
   const [enviant, setEnviant] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +70,7 @@ export default function EditaActuacio() {
   }
 
   // Si l'escena ja estava guardada (en editar), primer pregunta; si no, la treu directament
-  function demanaTreure(e: ActuacioEscenaDto) {
+  function demanaTreure(e: EscenaEsborrany) {
     if (original?.escenes.some((x) => x.escenaId === e.escenaId)) setPerTreure(e);
     else treu(e.escenaId);
   }
@@ -103,10 +102,12 @@ export default function EditaActuacio() {
     const dades = {
       nom: esborrany.nom,
       data: data as string,
-      // A l'escenari només hi queden les persones que actuen
+      // A l'escenari només hi queden les persones que actuen, amb el seu figurí (els comentaris no hi van)
       escenes: esborrany.escenes.map((e) => ({
         escenaId: e.escenaId,
-        posicions: e.posicions.filter((p) => idsPersones.includes(p.perfilId)),
+        posicions: e.posicions
+          .filter((p) => idsPersones.includes(p.perfilId))
+          .map(({ perfilId, x, y, peces, descripcio }) => ({ perfilId, x, y, peces, descripcio })),
       })),
       persones: idsPersones,
       copiaDe: copiaDe?.id ?? null,
@@ -271,7 +272,7 @@ export default function EditaActuacio() {
       <Confirmacio
         obert={perTreure !== null}
         titol={`Vols treure l'escena «${perTreure?.nom ?? ""}»?`}
-        missatge="Quan guardis, s'esborrarà de l'actuació amb on surt cada persona i el vestuari que porta en aquesta escena."
+        missatge="Quan guardis, s'esborrarà de l'actuació amb on surt cada persona, el vestuari que porta en aquesta escena i els seus comentaris."
         textAccepta="Treure l'escena"
         perillosa
         onAccepta={() => {
@@ -284,7 +285,7 @@ export default function EditaActuacio() {
       <Confirmacio
         obert={confirmant}
         titol="Segur que vols guardar?"
-        missatge={`Es trauran de l'actuació ${llistaTretes}. De les escenes se'n perdran les posicions i el vestuari, i les persones desapareixeran de totes les escenes. Aquesta acció no es pot desfer.`}
+        missatge={`Es trauran de l'actuació ${llistaTretes}. De les escenes se'n perdran les posicions, el vestuari i els comentaris, i les persones desapareixeran de totes les escenes. Aquesta acció no es pot desfer.`}
         textAccepta="Guardar"
         perillosa
         enviant={enviant}

@@ -2,6 +2,7 @@
 import { ATRIBUTS_BASICS, GENERES, IMATGE_TIPUS, TIPUS_ATRIBUT_PECA } from './constants'
 import type {
   ActuacioDadesDto,
+  ComentariNouDto,
   AtributDto,
   EscenaDto,
   EspectacleDadesDto,
@@ -38,6 +39,7 @@ export function errorNom(nom: string): string | null {
 // ---------- Límits de la creació d'entitats ----------
 export const ENTITAT_NOM_MAX = 60
 export const DESCRIPCIO_MAX = 2000
+export const COMENTARI_MAX = 1000
 export const PERFIL_NOM_MAX = 40
 export const ATRIBUT_NOM_MAX = 30
 export const ATRIBUTS_MAX = 20
@@ -879,4 +881,21 @@ export function errorFigurins(
     }
   }
   return null
+}
+
+// ---------- Comentaris dels figurins ----------
+// El text d'un comentari: no pot estar buit i té un màxim
+export function errorComentari(cos: string): string | null {
+  if (cos.trim() === '') return 'El comentari no pot estar buit.'
+  return longitud(cos.trim()) > COMENTARI_MAX ? `El comentari no pot tenir més de ${COMENTARI_MAX} caràcters.` : null
+}
+
+// Valida el cos d'un comentari nou: el text (net d'espais) i, si és una resposta, l'id del comentari que respon
+export function validaComentari(cos: unknown): Resultat<ComentariNouDto> {
+  if (!esObjecte(cos) || typeof cos.cos !== 'string') return invalid('Dades no vàlides.')
+  const respostaA = cos.respostaA ?? null
+  if (respostaA !== null && !(Number.isInteger(respostaA) && (respostaA as number) > 0)) return invalid('Dades no vàlides.')
+  const error = errorComentari(cos.cos)
+  if (error) return invalid(error)
+  return { ok: true, dades: { cos: cos.cos.trim(), respostaA: respostaA as number | null } }
 }

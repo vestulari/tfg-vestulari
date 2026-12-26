@@ -1,0 +1,56 @@
+/* Estils dels comentaris d'un figurí, a l'apartat de sota de l'escenari */
+
+.comentaris { display: flex; flex-direction: column; gap: 1rem; }
+
+.comentaris__buit { margin: 0; color: #3d3a36; text-align: center; }
+
+.comentaris__llista { display: flex; flex-direction: column; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+
+/* Les respostes d'un comentari, totes al mateix nivell, una mica cap a dins i amb una ratlla al costat */
+.comentaris__respostes { margin-top: 0.5rem; padding-left: 0.8rem; border-left: 3px solid #d5dde6; }
+
+.comentaris__comentari { padding: 0.6rem 0.8rem; border-radius: 1rem; background: #f0f4f9; }
+
+.comentaris__cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem; margin: 0; font-size: 0.85rem; }
+.comentaris__cap time { color: #55595f; }
+
+.comentaris__cos { margin: 0.3rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.comentaris__mencio { color: var(--blue); font-weight: 700; }
+
+.comentaris__accions { display: flex; gap: 0.8rem; margin-top: 0.3rem; }
+
+.comentaris__accio {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.comentaris__accio:hover { text-decoration: underline; }
+.comentaris__accio:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.comentaris__accio--perill { color: var(--red); }
+
+.comentaris__nou { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.comentaris__responent { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0; font-size: 0.85rem; }
+
+.comentaris__etiqueta { font-weight: 700; font-size: 0.9rem; }
+
+.comentaris__camp { min-height: 5rem; }
+
+.comentaris__publica {
+  align-self: flex-end;
+  padding: 0.45rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: #aee06a;
+  color: #111;
+  font: inherit;
+  cursor: pointer;
+}
+
+.comentaris__publica:disabled { opacity: 0.6; cursor: not-allowed; }
+.comentaris__publica:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }

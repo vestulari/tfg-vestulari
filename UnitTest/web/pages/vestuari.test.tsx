@@ -292,6 +292,18 @@ describe('PecaDetall', () => {
   const munta = (ruta = '/entitat/1/vestuari/peces/7', estat?: unknown) =>
     muntaPagina(<PecaDetall />, { patro: '/entitat/:id/vestuari/peces/:pecaId', ruta, estat })
 
+  it("la fletxa torna on s'ha obert (amb el seu estat), o a l'inventari", async () => {
+    catalegs()
+    vi.mocked(vestuariApi.peca).mockResolvedValue(peca())
+    const escena = '/entitat/1/espectacles/3/actuacions/7/escenes/1'
+    munta('/entitat/1/vestuari/peces/7', { from: { pathname: escena, search: '', hash: '', state: { seleccionat: 10 } } })
+    await screen.findByRole('heading', { name: 'Camisa blanca' })
+    expect(screen.getByRole('link', { name: 'Torna enrere' })).toHaveAttribute('href', escena)
+    await userEvent.click(screen.getByRole('link', { name: 'Torna enrere' }))
+    expect(ubicacio()).toBe(escena)
+    expect(estatNavegacio()).toEqual({ seleccionat: 10 })
+  })
+
   it('mostra el codi, els valors (el color amb el nom), qui la va crear i la foto', async () => {
     catalegs()
     vi.mocked(vestuariApi.peca).mockResolvedValue(peca())

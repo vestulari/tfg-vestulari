@@ -3,6 +3,7 @@
 // la compressió d'imatges i la fitxa en PDF. Les dades de prova són a UnitTest/web/pages/ajudes.tsx.
 
 import { beforeEach, vi } from 'vitest'
+import { comentariApi } from '@web/adapters/api/ComentariApi'
 import { entitatApi } from '@web/adapters/api/EntitatApi'
 import { vestuariApi } from '@web/adapters/api/VestuariApi'
 import { useUsuari } from '@web/auth/UsuariProvider'
@@ -10,6 +11,7 @@ import { useAuth, useTancaSessio } from '@web/auth/AuthProvider'
 import { USUARI, entitatDe } from '../web/pages/ajudes'
 
 vi.mock('@web/adapters/api/ActuacioApi')
+vi.mock('@web/adapters/api/ComentariApi')
 vi.mock('@web/adapters/api/EntitatApi')
 vi.mock('@web/adapters/api/EspectacleApi')
 vi.mock('@web/adapters/api/InvitacioAPI')
@@ -32,6 +34,7 @@ beforeEach(() => {
   vi.mocked(vestuariApi.tipus).mockResolvedValue([])
   vi.mocked(vestuariApi.colors).mockResolvedValue([])
   vi.mocked(vestuariApi.peces).mockResolvedValue([])
+  vi.mocked(comentariApi.llista).mockResolvedValue([])
   // La càmera: sense pantalla tàctil i sense webcam (TriaImatge obre directament la galeria)
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
   URL.createObjectURL = vi.fn(() => 'blob:previsualitzacio')

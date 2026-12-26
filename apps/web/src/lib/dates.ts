@@ -26,3 +26,10 @@ export function dataCurta(data: string): string {
   const [any, mes, dia] = data.split('-')
   return `${dia}/${mes}/${any}`
 }
+
+// Passa un moment (ISO, com els comentaris) a DD/MM/AAAA HH:MM, a l'hora de qui ho mira
+export function dataHora(iso: string): string {
+  const d = new Date(iso)
+  const dos = (n: number) => String(n).padStart(2, '0')
+  return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()} ${dos(d.getHours())}:${dos(d.getMinutes())}`
+}

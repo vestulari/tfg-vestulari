@@ -202,7 +202,7 @@ export default function ActuacioDetall() {
       <Confirmacio
         obert={eliminant}
         titol={`Vols eliminar «${a?.nom ?? ""}»?`}
-        missatge="S'esborrarà per sempre l'actuació, amb on surt cada persona i el vestuari que porta a cada escena. Aquesta acció no es pot desfer."
+        missatge="S'esborrarà per sempre l'actuació, amb on surt cada persona, el vestuari que porta a cada escena i els comentaris. Aquesta acció no es pot desfer."
         textAccepta="Eliminar l'actuació"
         perillosa
         enviant={enviant}

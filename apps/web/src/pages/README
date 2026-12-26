@@ -36,7 +36,8 @@ Cada pantalla té la seva ruta, i les rutes estan definides a index.tsx:
   tipus de peça. Clicant una peça se'n veu el detall. Els administradors en poden inserir. Filtrar encara surt desactivat.
 - PecaDetall (/entitat/:id/vestuari/peces/:pecaId): una peça amb el codi #TTPPP, el tipus, els atributs, qui la va
   crear, la descripció i la foto. Al menú ⋯: descarregar la fitxa tècnica en PDF (tothom; lib/fitxaTecnica.ts),
-  Generar codi (encara desactivat) i, per als administradors, editar-la o eliminar-la.
+  Generar codi (encara desactivat) i, per als administradors, editar-la o eliminar-la. La fletxa torna on s'ha
+  obert (per exemple, l'escenari d'una escena, amb la persona seleccionada) o, si no, a l'inventari.
 - EditaPeca (/entitat/:id/vestuari/peces/nova i .../:pecaId/editar): inserir o editar una peça. En triar el tipus
   surten els seus atributs. Primer es desen les dades i després la foto; si la foto falla, s'avisa al detall.
   En editar, el tipus no es pot canviar (el codi en depèn). Només administradors.
@@ -52,11 +53,13 @@ Cada pantalla té la seva ruta, i les rutes estan definides a index.tsx:
 - ActuacioDetall (/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId): el nom, la data, el botó de les
   persones que actuen i les escenes amb quantes persones hi ha a l'escenari (cadascuna porta al seu escenari).
   Al menú ⋯, editar o eliminar (admins).
-- EscenaActuacio (.../escenes/:escenaId): l'escenari d'una escena (component Escenari). Des del detall de
-  l'actuació només es mira (tothom): clicant una persona se'n veu el vestuari (VestuariPersona), i cada peça porta
-  a la seva fitxa. Dins de l'esborrany (.../nova/escenes/:escenaId i .../editar/escenes/:escenaId) s'hi
-  arrosseguen les persones, i clicant-ne una se'n veu el vestuari amb el botó "Editar vestuari", que obre
-  EditaVestuari a la mateixa pantalla. Una peça no es pot compartir dins d'una escena: al vestuari disponible
+- EscenaActuacio (.../escenes/:escenaId): l'escenari d'una escena (component Escenari). Clicant una persona, al
+  costat surten les seves peces (VestuariPersona; des de la fitxa d'una peça, la fletxa hi torna) i a sota la Informació addicional (InformacioFiguri): la
+  descripció del figurí i els comentaris (ComentarisFiguri), que es desen a l'instant. Des del detall de
+  l'actuació només es mira (tothom) i cada peça porta a la seva fitxa. Dins de l'esborrany
+  (.../nova/escenes/:escenaId i .../editar/escenes/:escenaId) s'hi arrosseguen les persones, la descripció
+  s'escriu a sota, i el botó "Editar vestuari" obre EditaVestuari a la mateixa pantalla. Editant, només es pot
+  comentar qui ja era a l'escenari d'aquesta escena a l'actuació guardada. Una peça no es pot compartir dins d'una escena: al vestuari disponible
   només hi surten les que no porta ningú. Guardar torna al formulari amb els canvis (posicions i vestuari), que es
   desen amb l'actuació. Sortir amb la fletxa amb canvis sense guardar pregunta abans.
 - EditaActuacio (.../actuacions/nova, amb ?de=id per copiar-ne una, i .../:actuacioId/editar, només admins): el nom,

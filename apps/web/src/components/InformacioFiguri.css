@@ -1,0 +1,33 @@
+/* Estils de l'apartat "Informació addicional" de sota de l'escenari (descripció i comentaris) */
+
+.informacio-figuri {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.2rem 1.5rem;
+  border-radius: 1.5rem;
+  background: #f5f5f5;
+}
+
+.informacio-figuri__titol { margin: 0; font-size: 1.1rem; font-weight: 700; }
+
+.informacio-figuri__pestanyes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.informacio-figuri__pestanya {
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #e3e3e3;
+  color: #111;
+  font: inherit;
+  cursor: pointer;
+}
+
+.informacio-figuri__pestanya[aria-pressed="true"] { background: var(--yellow); font-weight: 700; }
+.informacio-figuri__pestanya:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.informacio-figuri__camp { display: flex; flex-direction: column; gap: 0.5rem; }
+.informacio-figuri__etiqueta { font-weight: 700; font-size: 0.9rem; }
+
+.informacio-figuri__descripcio { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.informacio-figuri__buit { margin: 0; color: #3d3a36; }

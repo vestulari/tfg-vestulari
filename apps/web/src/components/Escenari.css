@@ -1,4 +1,5 @@
-/* Estils de l'escenari d'una escena: el requadre amb les persones, el públic a baix i la llista del costat */
+/* Estils de l'escenari d'una escena: el requadre amb les persones, el públic a baix i la columna del costat
+   (plegable), amb la llista de persones o el panell de la persona seleccionada */
 
 .escenari {
   display: grid;
@@ -9,6 +10,35 @@
 
 /* Només per mirar: sense la llista, l'escenari ocupa tot l'ample */
 .escenari--lectura { grid-template-columns: 1fr; }
+
+/* Amb la columna del costat plegada, només en queda la fletxa i l'escenari s'eixampla */
+.escenari--plegat { grid-template-columns: 1fr auto; }
+
+/* La fletxa va dins de la targeta del costat, a dalt a l'esquerra, a l'alçada del títol */
+.escenari__costat { position: relative; min-width: 0; }
+
+.escenari__plega {
+  position: absolute;
+  top: 1.2rem;
+  left: 1rem;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: #e9e9e9;
+  color: #111;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Plegada, la targeta queda reduïda a la fletxa */
+.escenari__costat--plegat .escenari__plega { position: static; width: 2.4rem; height: 2.4rem; background: #fff; }
+
+.escenari__plega:hover { background: #dde4ec; }
+.escenari__plega:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 .escenari__columna { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 
@@ -95,6 +125,10 @@
 }
 
 .escenari__titol { margin: 0 0 1rem; font-size: 1rem; font-weight: 700; text-align: center; }
+
+/* Dins de la targeta del costat, el títol deixa lloc a la fletxa (a l'esquerra) */
+.escenari__costat .escenari__titol { padding: 0.3rem 2.5rem 0; }
+.escenari__panell .vestuari-persona__cap { padding-left: 2.5rem; }
 .escenari__buit { margin: 0; color: #3d3a36; text-align: center; }
 .escenari__columna .escenari__buit { margin-top: 0.5rem; }
 
