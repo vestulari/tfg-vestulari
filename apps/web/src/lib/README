@@ -18,3 +18,10 @@ Utilitats del frontend que no són components
 - imatges.ts: comprimeix(), que redueix i torna a codificar en WebP una foto abans de pujar-la, segons el seu
   tipus (usuari, entitat o vestuari). La compressió perd qualitat i no es pot desfer, però amb els valors que
   fem servir no es nota a la pantalla. Si el navegador no sap fer WebP (Safari), fa JPG.
+- pdf.ts: el que comparteixen els PDF: els colors, la mida de l'A4, baixar una foto i passar-la a JPG, la capçalera
+  amb l'entitat i el peu amb la data i el número de pàgina.
+- fitxaTecnica.ts: la fitxa tècnica d'una peça en PDF (foto, dades i talles).
+- fitxaActuacio.ts: el PDF d'una actuació sencera. Cada escena comença pàgina amb el dibuix de l'escenari: cada
+  persona és un cercle amb el seu número (l'ordre alfabètic) i el nom a sota, en dues línies com a molt i amb la
+  lletra més petita si cal (ajustaNom). El número es repeteix a la llista; sense vestuari, a sota hi ha la llista de qui hi surt, i amb vestuari, les peces (foto, nom i codi) i la
+  descripció del figurí de cada persona, per ordre alfabètic. Els comentaris no hi surten.

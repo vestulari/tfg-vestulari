@@ -52,7 +52,8 @@ Cada pantalla té la seva ruta, i les rutes estan definides a index.tsx:
   data d'estrena (només l'any és obligatori i pot ser futura), la descripció i les escenes (LlistaEscenes).
 - ActuacioDetall (/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId): el nom, la data, el botó de les
   persones que actuen i les escenes amb quantes persones hi ha a l'escenari (cadascuna porta al seu escenari).
-  Al menú ⋯, editar o eliminar (admins).
+  Al menú ⋯: descarregar el PDF de l'actuació, amb o sense vestuari (tothom; lib/fitxaActuacio.ts), i editar o
+  eliminar (admins).
 - EscenaActuacio (.../escenes/:escenaId): l'escenari d'una escena (component Escenari). Clicant una persona, al
   costat surten les seves peces (VestuariPersona; des de la fitxa d'una peça, la fletxa hi torna) i a sota la Informació addicional (InformacioFiguri): la
   descripció del figurí i els comentaris (ComentarisFiguri), que es desen a l'instant. Des del detall de

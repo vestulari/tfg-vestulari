@@ -11,6 +11,7 @@ import { actuacioApi } from '@web/adapters/api/ActuacioApi'
 import { entitatApi } from '@web/adapters/api/EntitatApi'
 import { espectacleApi } from '@web/adapters/api/EspectacleApi'
 import { perfilApi } from '@web/adapters/api/PerfilApi'
+import { descarregaActuacio } from '@web/lib/fitxaActuacio'
 import { EsborranyActuacioLayout } from '@web/context/EsborranyActuacioContext'
 import ActuacioDetall from '@web/pages/ActuacioDetall'
 import EditaActuacio from '@web/pages/EditaActuacio'
@@ -76,12 +77,45 @@ describe('ActuacioDetall', () => {
     expect(estatNavegacio().actuacio.id).toBe(7)
   })
 
-  it('sense escenes i sense ser administrador', async () => {
+  it('sense escenes i sense ser administrador: al menú només hi ha descarregar el PDF', async () => {
     vi.mocked(entitatApi.detall).mockResolvedValue(entitatDe({ esAdministrador: false }))
     munta('/entitat/1/espectacles/3/actuacions/7', { actuacio: actuacio({ escenes: [] }) })
     expect(await screen.findByText('Aquesta actuació encara no té cap escena.')).toBeInTheDocument()
     expect(actuacioApi.detall).not.toHaveBeenCalled()
-    expect(screen.queryByRole('button', { name: 'Més accions' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Més accions' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Descarregar PDF'])
+  })
+
+  it('descarregar el PDF: es tria si porta vestuari; si falla, ho diu', async () => {
+    const consola = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(descarregaActuacio).mockRejectedValueOnce(new Error('jsPDF')).mockResolvedValue(undefined)
+    munta('/entitat/1/espectacles/3/actuacions/7', { actuacio: actuacio() })
+    await userEvent.click(await screen.findByRole('button', { name: 'Més accions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Descarregar PDF' }))
+    const finestra = screen.getByRole('dialog', { name: "Descarregar el PDF de l'actuació" })
+    // Per defecte, sense vestuari
+    expect(within(finestra).getByRole('radio', { name: /Sense vestuari/ })).toBeChecked()
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Cancel·lar' }))
+    expect(finestra).not.toHaveAttribute('open')
+    expect(descarregaActuacio).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Més accions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Descarregar PDF' }))
+    await userEvent.click(within(finestra).getByRole('radio', { name: /Amb vestuari/ }))
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Descarregar' }))
+    expect(await within(finestra).findByRole('alert')).toHaveTextContent("No s'ha pogut generar el PDF. Torna-ho a provar.")
+    expect(consola).toHaveBeenCalled()
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Descarregar' }))
+    await vi.waitFor(() => expect(finestra).not.toHaveAttribute('open'))
+    expect(descarregaActuacio).toHaveBeenLastCalledWith({ entitat: expect.objectContaining({ id: 1 }), actuacio: actuacio(), ambVestuari: true })
+
+    // Tornar-hi a entrar no arrossega l'error; es pot tornar a triar sense vestuari
+    await userEvent.click(screen.getByRole('button', { name: 'Més accions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Descarregar PDF' }))
+    expect(within(finestra).queryByRole('alert')).toBeNull()
+    await userEvent.click(within(finestra).getByRole('radio', { name: /Sense vestuari/ }))
+    await userEvent.click(within(finestra).getByRole('button', { name: 'Descarregar' }))
+    await vi.waitFor(() => expect(descarregaActuacio).toHaveBeenLastCalledWith(expect.objectContaining({ ambVestuari: false })))
   })
 
   it('eliminar, amb confirmació i errors', async () => {

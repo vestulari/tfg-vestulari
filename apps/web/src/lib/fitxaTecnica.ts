@@ -1,6 +1,7 @@
 // Genera la fitxa tècnica d'una peça de roba en PDF, al navegador, i la descarrega.
 // Hi surt de quina entitat és (nom i imatge), el codi, el tipus, tots els atributs, la descripció i la foto.
-// jsPDF es carrega només quan es fa servir, perquè no pesi a la resta de l'app.
+// jsPDF es carrega només quan es fa servir, perquè no pesi a la resta de l'app. El que comparteix amb la fitxa
+// d'una actuació (capçalera, peu, imatges) és a pdf.ts.
 
 import {
   codiPeca,
@@ -10,6 +11,7 @@ import {
 } from "@tfg-vestulari/shared";
 import { entitatApi } from "../adapters/api/EntitatApi";
 import { vestuariApi } from "../adapters/api/VestuariApi";
+import { ALCADA, AMPLADA, GRIS, MARGE, capcalera, encaixa, imatge, netejaNomFitxer, peuDePagina } from "./pdf";
 
 type Dades = {
   entitat: { id: number; nom: string; imatgeUrl: string | null };
@@ -17,54 +19,6 @@ type Dades = {
   atributs: AtributPecaDto[];
   colors: ColorDto[];
 };
-
-type Imatge = { dataUrl: string; amplada: number; alcada: number };
-
-// Colors de l'app (els de la capçalera), en RGB
-const BLAU: [number, number, number] = [11, 75, 176];
-const GROC: [number, number, number] = [249, 217, 73];
-const GRIS: [number, number, number] = [85, 89, 95];
-
-// Mides d'un A4 vertical, en mil·límetres
-const AMPLADA = 210;
-const ALCADA = 297;
-const MARGE = 15;
-
-// Passa una imatge (WebP, PNG o JPG) a JPG amb fons blanc, que és el que jsPDF posa millor al PDF.
-// Retorna null si no es pot llegir.
-async function aJpg(fitxer: Blob, costatMax = 1600): Promise<Imatge | null> {
-  try {
-    const bitmap = await createImageBitmap(fitxer);
-    const escala = Math.min(1, costatMax / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * escala));
-    canvas.height = Math.max(1, Math.round(bitmap.height * escala));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    return { dataUrl: canvas.toDataURL("image/jpeg", 0.9), amplada: canvas.width, alcada: canvas.height };
-  } catch {
-    return null;
-  }
-}
-
-// Baixa una imatge a través de l'API i la passa a JPG. Si falla, la fitxa es fa igualment sense imatge.
-async function imatge(baixa: () => Promise<Blob>, costatMax?: number): Promise<Imatge | null> {
-  try {
-    return await aJpg(await baixa(), costatMax);
-  } catch {
-    return null;
-  }
-}
-
-// Mida d'una imatge perquè càpiga dins d'un requadre sense deformar-se
-function encaixa(img: Imatge, maxAmplada: number, maxAlcada: number) {
-  const escala = Math.min(maxAmplada / img.amplada, maxAlcada / img.alcada);
-  return { w: img.amplada * escala, h: img.alcada * escala };
-}
 
 // Passa "#RRGGBB" a [r, g, b]
 const rgb = (hex: string): [number, number, number] => [
@@ -74,8 +28,7 @@ const rgb = (hex: string): [number, number, number] => [
 ];
 
 // Nom del fitxer, sense els caràcters que no poden anar en un nom de fitxer
-const nomFitxer = (codi: string, nom: string) =>
-  `Fitxa ${codi.slice(1)} - ${nom}`.replace(/[\\/:*?"<>|]/g, "").trim() + ".pdf";
+const nomFitxer = (codi: string, nom: string) => netejaNomFitxer(`Fitxa ${codi.slice(1)} - ${nom}`) + ".pdf";
 
 // Genera la fitxa i la descarrega
 export async function descarregaFitxa({ entitat, peca, atributs, colors }: Dades): Promise<void> {
@@ -90,24 +43,7 @@ export async function descarregaFitxa({ entitat, peca, atributs, colors }: Dades
   doc.setProperties({ title: `Fitxa tècnica ${codi} - ${peca.nom}`, creator: "Vestulari" });
 
   // ---------- Capçalera: l'entitat ----------
-  doc.setFillColor(...BLAU);
-  doc.rect(0, 0, AMPLADA, 30, "F");
-  let xNom = MARGE;
-  if (logo) {
-    const { w, h } = encaixa(logo, 20, 20);
-    doc.setFillColor(255, 255, 255);
-    doc.circle(MARGE + 11, 15, 12, "F");
-    doc.addImage(logo.dataUrl, "JPEG", MARGE + 11 - w / 2, 15 - h / 2, w, h);
-    xNom = MARGE + 28;
-  }
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(17);
-  doc.setTextColor(...GROC);
-  doc.text(doc.splitTextToSize(entitat.nom, AMPLADA - xNom - 55)[0], xNom, 17);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(12);
-  doc.setTextColor(255, 255, 255);
-  doc.text("Fitxa tècnica", AMPLADA - MARGE, 17, { align: "right" });
+  capcalera(doc, entitat, logo, "Fitxa tècnica");
 
   // ---------- Títol: la peça ----------
   doc.setTextColor(17, 17, 17);
@@ -193,15 +129,7 @@ export async function descarregaFitxa({ entitat, peca, atributs, colors }: Dades
   }
 
   // ---------- Peu de pàgina, a totes les pàgines ----------
-  const avui = new Date().toLocaleDateString("ca-ES");
-  const pagines = doc.getNumberOfPages();
-  for (let i = 1; i <= pagines; i++) {
-    doc.setPage(i);
-    doc.setFontSize(8);
-    doc.setTextColor(...GRIS);
-    doc.text(`${entitat.nom} · ${codi} · Generada el ${avui} amb Vestulari`, MARGE, ALCADA - 8);
-    doc.text(`${i}/${pagines}`, AMPLADA - MARGE, ALCADA - 8, { align: "right" });
-  }
+  peuDePagina(doc, `${entitat.nom} · ${codi}`);
 
   doc.save(nomFitxer(codi, peca.nom));
 }
