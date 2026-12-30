@@ -19,7 +19,8 @@ Components visuals de React reutilitzables
   per avisar d'alguna cosa amb només el botó d'acceptar (nomesAvis)
 - PlantillaPerfilForm: el formulari de la plantilla de perfil, per crear-la o editar-la. Els atributs que ja
   estan guardats (els que tenen id) no poden canviar de tipus, i abans de treure'ls es demana confirmació
-- Cercador: la barra de cerca amb la lupa (la fan servir les invitacions, els intèrprets i el vestuari)
+- Cercador: la barra de cerca amb la lupa (la fan servir les invitacions, els intèrprets, el vestuari, els
+  espectacles i les actuacions de cada espectacle)
 - CompartirPerfil: la finestra per compartir un perfil amb un correu. Diu si el correu té compte i si s'ha
   enviat la invitació
 - RutaAdmin: ruta pare de les pantalles d'una entitat que només poden veure els administradors

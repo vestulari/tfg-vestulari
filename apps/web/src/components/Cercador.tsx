@@ -1,4 +1,5 @@
-// Barra de cerca amb la lupa. La fan servir les invitacions, la llista d'intèrprets i el vestuari.
+// Barra de cerca amb la lupa. La fan servir les invitacions, la llista d'intèrprets, el vestuari, els espectacles i
+// les actuacions de cada espectacle.
 
 import "./Cercador.css";
 

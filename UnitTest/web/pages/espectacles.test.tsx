@@ -42,6 +42,11 @@ describe('Espectacles', () => {
     expect(screen.queryByRole('link', { name: /Rondalla/ })).toBeNull()
     await userEvent.type(screen.getByRole('searchbox'), 'xyz')
     expect(screen.getByText('Cap espectacle coincideix amb la cerca.')).toBeInTheDocument()
+    // També per l'any d'estrena
+    await userEvent.clear(screen.getByRole('searchbox'))
+    await userEvent.type(screen.getByRole('searchbox'), '2020')
+    expect(screen.getByRole('link', { name: /Rondalla/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Ball pla/ })).toBeNull()
   })
 
   it('buida i sense ser administrador; o si falla', async () => {
@@ -101,8 +106,46 @@ describe('EspectacleDetall', () => {
     expect(await screen.findByText('Aquest espectacle encara no té descripció.')).toBeInTheDocument()
     expect(espectacleApi.detall).not.toHaveBeenCalled()
     expect(within(screen.getByRole('main')).getByText('Aquest espectacle encara no té cap actuació.')).toBeInTheDocument()
+    // Sense actuacions no hi ha cercador
+    expect(screen.queryByRole('searchbox')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Escenes' }))
     expect(screen.getByText(/encara no té cap escena\. Les pots afegir editant-lo\./)).toBeInTheDocument()
+  })
+
+  it('cerca les actuacions pel nom o per la data, sense accents ni majúscules', async () => {
+    munta('/entitat/1/espectacles/3', {
+      espectacle: espectacle({
+        actuacions: [
+          { id: 7, nom: 'Festa Major', data: '2024-08-15' },
+          { id: 8, nom: 'Aplec de Núria', data: '2025-05-01' },
+          { id: 9, nom: 'Festa del Roser', data: '2025-10-07' },
+        ],
+      }),
+    })
+    const cerca = await screen.findByRole('searchbox', { name: 'Cerca actuacions per nom o data' })
+    const noms = () =>
+      within(screen.getByRole('main'))
+        .queryAllByRole('link')
+        .filter((l) => l.getAttribute('href')?.includes('/actuacions/'))
+        .map((l) => l.textContent)
+    expect(noms()).toHaveLength(3)
+    await userEvent.type(cerca, 'FESTA')
+    expect(noms()).toEqual(['Festa Major15/08/2024', 'Festa del Roser07/10/2025'])
+    await userEvent.clear(cerca)
+    await userEvent.type(cerca, 'nuria')
+    expect(noms()).toEqual(['Aplec de Núria01/05/2025'])
+    // Per la data, tal com es veu
+    await userEvent.clear(cerca)
+    await userEvent.type(cerca, '2025')
+    expect(noms()).toHaveLength(2)
+    await userEvent.clear(cerca)
+    await userEvent.type(cerca, '15/08')
+    expect(noms()).toEqual(['Festa Major15/08/2024'])
+    await userEvent.type(cerca, 'xyz')
+    expect(screen.getByText('Cap actuació coincideix amb la cerca.')).toBeInTheDocument()
+    // Les escenes no tenen cercador
+    await userEvent.click(screen.getByRole('button', { name: 'Escenes' }))
+    expect(screen.queryByRole('searchbox')).toBeNull()
   })
 
   it('els que no són administradors no tenen menú ni nova actuació', async () => {
