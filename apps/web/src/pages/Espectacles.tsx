@@ -1,4 +1,5 @@
-// Llista dels espectacles de l'entitat, amb el cercador. De cada espectacle se'n veu el nom i l'any d'estrena.
+// Llista dels espectacles de l'entitat, amb el cercador (pel nom o per l'any d'estrena). De cada espectacle se'n
+// veu el nom i l'any d'estrena.
 // Clicant-ne un se'n veu el detall. Els administradors en poden crear de nous.
 
 import { useEffect, useState } from "react";
@@ -37,7 +38,7 @@ export default function Espectacles() {
   }, [entitat.id]);
 
   const base = `/entitat/${entitat.id}`;
-  const visibles = (espectacles ?? []).filter((e) => coincideix(e.nom, cerca));
+  const visibles = (espectacles ?? []).filter((e) => coincideix(e.nom, cerca) || coincideix(String(e.anyEstrena), cerca));
 
   return (
     <div className="vestuari">
@@ -45,7 +46,7 @@ export default function Espectacles() {
 
       <div className="vestuari__barra">
         <BotoEnrere to={base} />
-        <Cercador valor={cerca} onCanvi={setCerca} placeholder="Cerca per espectacle…" />
+        <Cercador valor={cerca} onCanvi={setCerca} placeholder="Cerca per espectacle o any…" />
       </div>
 
       <main className="vestuari__contingut espectacles__contingut">

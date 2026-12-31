@@ -1,5 +1,5 @@
 // Detall d'un espectacle: el nom, la data d'estrena, la descripció, i les actuacions o les escenes
-// (es tria amb el toggle). Tothom el pot mirar. Els administradors el poden editar o eliminar des del menú ⋯.
+// (es tria amb el toggle). Les actuacions es poden cercar pel nom o per la data. Tothom el pot mirar. Els administradors el poden editar o eliminar des del menú ⋯.
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -8,9 +8,11 @@ import { ApiError } from "../adapters/api/ApiClient";
 import { espectacleApi } from "../adapters/api/EspectacleApi";
 import BotoEnrere from "../components/BotoEnrere";
 import Capcalera from "../components/Capcalera";
+import Cercador from "../components/Cercador";
 import Confirmacio from "../components/Confirmacio";
 import DialegTria from "../components/DialegTria";
 import { useEntitat } from "../context/EntitatContext";
+import { coincideix } from "../lib/cerca";
 import { dataCurta, textEstrena } from "../lib/dates";
 import { useDadaPassada } from "../lib/navegacio";
 import "./EspectacleDetall.css";
@@ -24,7 +26,7 @@ type Estat =
 type Vista = "actuacions" | "escenes";
 
 // L'espectacle només es demana a l'API si la pantalla anterior no l'ha passat (per exemple, en tornar d'editar-lo).
-// Amb les actuacions surt el botó de crear-ne una (encara no funciona); amb les escenes, no.
+// Amb les actuacions surten el cercador i el botó de crear-ne una; amb les escenes, no.
 // Eliminar es confirma abans, perquè s'esborren també les escenes i les actuacions.
 export default function EspectacleDetall() {
   const entitat = useEntitat();
@@ -36,6 +38,7 @@ export default function EspectacleDetall() {
 
   const [estat, setEstat] = useState<Estat>(passat ? { tipus: "ok", espectacle: passat } : { tipus: "carregant" });
   const [vista, setVista] = useState<Vista>("actuacions");
+  const [cerca, setCerca] = useState("");
   const [menuObert, setMenuObert] = useState(false);
   const [eliminant, setEliminant] = useState(false);
   const [enviant, setEnviant] = useState(false);
@@ -123,6 +126,8 @@ export default function EspectacleDetall() {
   }
 
   const e = estat.tipus === "ok" ? estat.espectacle : null;
+  // Les actuacions que coincideixen amb la cerca, pel nom o per la data tal com es veu (DD/MM/AAAA)
+  const actuacions = (e?.actuacions ?? []).filter((a) => coincideix(a.nom, cerca) || coincideix(dataCurta(a.data), cerca));
 
   return (
     <div className="espectacle">
@@ -209,11 +214,23 @@ export default function EspectacleDetall() {
 
             {vista === "actuacions" ? (
               <>
+                {e.actuacions.length > 0 && (
+                  <div className="espectacle__cerca">
+                    <Cercador
+                      valor={cerca}
+                      onCanvi={setCerca}
+                      placeholder="Cerca per actuació o data…"
+                      etiqueta="Cerca actuacions per nom o data"
+                    />
+                  </div>
+                )}
                 {e.actuacions.length === 0 ? (
                   <p className="espectacle__buit">Aquest espectacle encara no té cap actuació.</p>
+                ) : actuacions.length === 0 ? (
+                  <p className="espectacle__buit">Cap actuació coincideix amb la cerca.</p>
                 ) : (
                   <ul className="espectacle__llista">
-                    {e.actuacions.map((a) => (
+                    {actuacions.map((a) => (
                       <li key={a.id}>
                         <Link className="espectacle__element espectacle__element--enllac" to={`${base}/${id}/actuacions/${a.id}`}>
                           <span>{a.nom}</span>
