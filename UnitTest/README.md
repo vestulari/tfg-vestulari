@@ -17,7 +17,7 @@ tot està simulat, així que es poden executar tants cops com calgui sense gasta
 - `api/middleware/`: l'autenticació, la connexió a la BD i els permisos d'entitat.
 - `api/lib/`: la connexió a Postgres i les imatges de l'R2 (amb un bucket fals).
 - `api/factories/`: què porta una entitat nova.
-- `web/lib/`: les ajudes del frontend, la compressió d'imatges i la fitxa tècnica en PDF (amb el canvas i jsPDF simulats).
+- `web/lib/`: les ajudes del frontend, la compressió d'imatges i la fitxa tècnica i el PDF de l'actuació (amb el canvas i jsPDF simulats).
 - `web/adapters/`: el client de l'API (amb `fetch` simulat) i les rutes que crida cada adapter.
 - `web/context/` i `web/auth/`: els contexts, la sessió, les rutes protegides i el canvi de contrasenya, muntats amb Testing Library.
 - `web/components/`: els components reutilitzables (formularis, finestres, desplegable, càmera, llista d'escenes...), muntats amb Testing Library i fent-los servir com un usuari (clics i teclat).

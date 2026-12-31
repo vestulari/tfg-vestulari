@@ -1,6 +1,6 @@
 // Detall d'una actuació: el nom, la data, el botó per veure les persones que actuen i les escenes (amb
-// quantes persones hi ha a l'escenari de cadascuna). Tothom la pot mirar. Els administradors la poden
-// editar o eliminar des del menú ⋯.
+// quantes persones hi ha a l'escenari de cadascuna). Tothom la pot mirar i descarregar-ne el PDF (amb el
+// vestuari o sense) des del menú ⋯. Els administradors també la poden editar o eliminar.
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -39,6 +39,11 @@ export default function ActuacioDetall() {
   const [eliminant, setEliminant] = useState(false);
   const [enviant, setEnviant] = useState(false);
   const [errorAccio, setErrorAccio] = useState<string | null>(null);
+  // La finestra del PDF: si és oberta, si porta vestuari, si s'està generant i l'error
+  const [pdfObert, setPdfObert] = useState(false);
+  const [ambVestuari, setAmbVestuari] = useState(false);
+  const [generant, setGenerant] = useState(false);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Demana l'actuació, si no l'ha passada la pantalla anterior
@@ -104,6 +109,23 @@ export default function ActuacioDetall() {
   const a = estat.tipus === "ok" ? estat.actuacio : null;
   const [any, mes, dia] = a ? a.data.split("-") : ["", "", ""];
 
+  // Genera el PDF de l'actuació (jsPDF es carrega només ara) i, si va bé, tanca la finestra
+  async function descarregaPdf() {
+    if (!a) return;
+    setGenerant(true);
+    setErrorPdf(null);
+    try {
+      const { descarregaActuacio } = await import("../lib/fitxaActuacio");
+      await descarregaActuacio({ entitat, actuacio: a, ambVestuari });
+      setPdfObert(false);
+    } catch (e) {
+      console.error("Error generant el PDF de l'actuació", e);
+      setErrorPdf("No s'ha pogut generar el PDF. Torna-ho a provar.");
+    } finally {
+      setGenerant(false);
+    }
+  }
+
   return (
     <div className="espectacle">
       <Capcalera entitat={entitat} seccio={a?.espectacleNom ?? "Actuació"} mostraInvitacions={false} />
@@ -117,7 +139,7 @@ export default function ActuacioDetall() {
             </div>
           )}
 
-          {a && esAdmin && (
+          {a && (
             <div className="espectacle__menu" ref={menuRef}>
               <button
                 type="button"
@@ -131,21 +153,36 @@ export default function ActuacioDetall() {
               </button>
               {menuObert && (
                 <div className="espectacle__opcions" role="menu">
-                  <Link role="menuitem" to={`${base}/editar`} state={{ actuacio: a }}>
-                    Editar actuació
-                  </Link>
                   <button
                     type="button"
                     role="menuitem"
-                    className="espectacle__opcio--perill"
                     onClick={() => {
                       setMenuObert(false);
-                      setErrorAccio(null);
-                      setEliminant(true);
+                      setErrorPdf(null);
+                      setPdfObert(true);
                     }}
                   >
-                    Eliminar actuació
+                    Descarregar PDF
                   </button>
+                  {esAdmin && (
+                    <>
+                      <Link role="menuitem" to={`${base}/editar`} state={{ actuacio: a }}>
+                        Editar actuació
+                      </Link>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="espectacle__opcio--perill"
+                        onClick={() => {
+                          setMenuObert(false);
+                          setErrorAccio(null);
+                          setEliminant(true);
+                        }}
+                      >
+                        Eliminar actuació
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -198,6 +235,35 @@ export default function ActuacioDetall() {
           </>
         )}
       </main>
+
+      <Confirmacio
+        obert={pdfObert}
+        titol="Descarregar el PDF de l'actuació"
+        missatge={
+          <fieldset className="actuacio__pdf">
+            <legend className="actuacio__pdf-llegenda">Què vols que hi surti?</legend>
+            <label className="actuacio__pdf-opcio">
+              <input type="radio" name="pdf-vestuari" checked={!ambVestuari} onChange={() => setAmbVestuari(false)} />
+              <span>
+                <strong>Sense vestuari</strong>
+                <span className="actuacio__pdf-nota">L'escenari de cada escena i qui hi surt.</span>
+              </span>
+            </label>
+            <label className="actuacio__pdf-opcio">
+              <input type="radio" name="pdf-vestuari" checked={ambVestuari} onChange={() => setAmbVestuari(true)} />
+              <span>
+                <strong>Amb vestuari</strong>
+                <span className="actuacio__pdf-nota">A més, les peces i la descripció del figurí de cadascú.</span>
+              </span>
+            </label>
+          </fieldset>
+        }
+        textAccepta="Descarregar"
+        enviant={generant}
+        error={errorPdf}
+        onAccepta={() => void descarregaPdf()}
+        onCancela={() => setPdfObert(false)}
+      />
 
       <Confirmacio
         obert={eliminant}

@@ -21,6 +21,7 @@ vi.mock('@web/adapters/api/VestuariApi')
 vi.mock('@web/auth/CanviaContrasenya')
 vi.mock('@web/lib/imatges')
 vi.mock('@web/lib/fitxaTecnica')
+vi.mock('@web/lib/fitxaActuacio')
 vi.mock('@web/auth/UsuariProvider', () => ({ useUsuari: vi.fn() }))
 vi.mock('@web/auth/AuthProvider', () => ({ useAuth: vi.fn(), useTancaSessio: vi.fn() }))
 
