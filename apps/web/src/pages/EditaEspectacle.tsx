@@ -1,4 +1,5 @@
-// Crear o editar un espectacle (només administradors): el nom, la data d'estrena, la descripció i les escenes.
+// Crear o editar un espectacle (només administradors), amb el títol "Dades de l'espectacle": el nom, la data
+// d'estrena, la descripció i les escenes.
 // Sense espectacleId a la ruta és un espectacle nou; amb espectacleId, s'edita aquell espectacle.
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -169,12 +170,17 @@ export default function EditaEspectacle() {
                 to={editant ? `${llista}/${id}` : llista}
                 state={original ? { espectacle: original } : undefined}
               />
+              <h1 className="edita-espectacle__titol">Dades de l'espectacle</h1>
+            </div>
+
+            <div className="edita-espectacle__fila edita-espectacle__fila--centrada">
+              <label className="formulari__etiqueta" htmlFor="espectacle-nom">Nom de l'espectacle</label>
               <input
-                className="edita-espectacle__nom"
+                id="espectacle-nom"
+                className="formulari__input edita-espectacle__camp"
                 type="text"
                 autoComplete="off"
-                placeholder="Insereix nom de l'espectacle"
-                aria-label="Nom de l'espectacle"
+                placeholder="Escriu aquí el nom…"
                 maxLength={ESPECTACLE_NOM_MAX}
                 value={form.nom}
                 onChange={(e) => canvia({ nom: e.target.value })}

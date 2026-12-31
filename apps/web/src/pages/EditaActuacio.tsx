@@ -1,6 +1,6 @@
-// Crear o editar una actuació (només administradors): el nom, la data, les persones que actuen i les escenes,
-// cadascuna amb el seu escenari. Treballa sobre l'esborrany compartit amb la pantalla de persones i la de
-// l'escenari (EsborranyActuacioContext).
+// Crear o editar una actuació (només administradors), amb el títol "Dades de l'actuació": el nom, la data, les
+// persones que actuen i les escenes, cadascuna amb el seu escenari. Treballa sobre l'esborrany compartit amb la
+// pantalla de persones i la de l'escenari (EsborranyActuacioContext).
 
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -141,12 +141,17 @@ export default function EditaActuacio() {
         <form className="formulari" onSubmit={envia} noValidate>
           <div className="edita-espectacle__cap">
             <BotoEnrere to={rutaSortida} state={original ? { actuacio: original } : undefined} />
+            <h1 className="edita-espectacle__titol">Dades de l'actuació</h1>
+          </div>
+
+          <div className="edita-espectacle__fila edita-espectacle__fila--centrada">
+            <label className="formulari__etiqueta" htmlFor="actuacio-nom">Nom de l'actuació</label>
             <input
-              className="edita-espectacle__nom"
+              id="actuacio-nom"
+              className="formulari__input edita-espectacle__camp"
               type="text"
               autoComplete="off"
-              placeholder="Insereix nom actuació"
-              aria-label="Nom de l'actuació"
+              placeholder="Escriu aquí el nom…"
               maxLength={ACTUACIO_NOM_MAX}
               value={esborrany.nom}
               onChange={(e) => canvia({ nom: e.target.value })}

@@ -84,6 +84,47 @@ describe('api', () => {
   })
 })
 
+describe('sessió caducada', () => {
+  const sessio = (token: string | null) =>
+    ({ data: { session: token ? { access_token: token } : null }, error: null }) as never
+  const noAutoritzat = () => Response.json({ error: 'La sessió ha caducat.' }, { status: 401 })
+
+  it('renova la sessió i torna a fer la crida amb el token nou', async () => {
+    vi.mocked(supabase.auth.refreshSession).mockResolvedValue(sessio('token-nou'))
+    fetchFals.mockResolvedValueOnce(noAutoritzat()).mockResolvedValueOnce(Response.json({ id: 1 }))
+    const cos = new FormData()
+    expect(await api('/x', { method: 'POST', body: cos })).toEqual({ id: 1 })
+    expect(fetchFals).toHaveBeenCalledTimes(2)
+    const [, segona] = fetchFals.mock.calls[1]
+    expect((segona!.headers as Headers).get('Authorization')).toBe('Bearer token-nou')
+    expect(segona!.body).toBe(cos)
+    expect(supabase.auth.signOut).not.toHaveBeenCalled()
+  })
+
+  it("si no es pot renovar o tampoc val, tanca la sessió i ho deixa marcat per al login", async () => {
+    vi.mocked(supabase.auth.refreshSession).mockResolvedValue(sessio(null))
+    fetchFals.mockResolvedValue(noAutoritzat())
+    await expect(api('/x')).rejects.toMatchObject({ status: 401, message: 'La teva sessió ha caducat. Torna a iniciar sessió.' })
+    expect(fetchFals).toHaveBeenCalledTimes(1)
+    expect(supabase.auth.signOut).toHaveBeenCalled()
+    expect(sessionStorage.getItem('vestulari:sessio-caducada')).toBe('1')
+    sessionStorage.clear()
+
+    fetchFals.mockClear()
+    vi.mocked(supabase.auth.refreshSession).mockResolvedValue(sessio('token-nou'))
+    await expect(api('/x')).rejects.toMatchObject({ status: 401 })
+    expect(fetchFals).toHaveBeenCalledTimes(2)
+    sessionStorage.clear()
+  })
+
+  it('sense sessió no prova de renovar-la: és un error normal', async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValue(sessio(null))
+    fetchFals.mockResolvedValue(noAutoritzat())
+    await expect(api('/x')).rejects.toMatchObject({ status: 401, message: 'La sessió ha caducat.' })
+    expect(supabase.auth.refreshSession).not.toHaveBeenCalled()
+  })
+})
+
 describe('apiFitxer', () => {
   it('retorna el fitxer com a Blob', async () => {
     fetchFals.mockResolvedValue(new Response('bytes'))

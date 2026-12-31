@@ -12,7 +12,7 @@ import Capcalera from "../components/Capcalera";
 import Confirmacio from "../components/Confirmacio";
 import { useEntitat } from "../context/EntitatContext";
 import { textPersones } from "../lib/actuacions";
-import { useDadaPassada } from "../lib/navegacio";
+import { useDadaPassada, useRefresc } from "../lib/navegacio";
 import "./EspectacleDetall.css";
 import "./ActuacioDetall.css";
 
@@ -22,7 +22,8 @@ type Estat =
   | { tipus: "error" }
   | { tipus: "ok"; actuacio: ActuacioDetallDto };
 
-// L'actuació només es demana a l'API si la pantalla anterior no l'ha passada (per exemple, en tornar d'editar-la).
+// L'actuació sempre es demana a l'API, també en tornar a l'aplicació; mentrestant es veu la que ha passat la
+// pantalla anterior, si n'hi ha (per exemple, en tornar d'editar-la).
 // Cada escena porta al seu escenari, on es veu on surt cada persona (només per mirar: es canvia editant l'actuació).
 // Eliminar es confirma abans, perquè es perden les posicions i el vestuari de totes les escenes.
 export default function ActuacioDetall() {
@@ -32,6 +33,7 @@ export default function ActuacioDetall() {
   const idEspectacle = Number(espectacleId);
   const id = Number(actuacioId);
   const esAdmin = entitat.perfil.esAdministrador;
+  const refresc = useRefresc();
   const passada = useDadaPassada<ActuacioDetallDto>("actuacio", id);
 
   const [estat, setEstat] = useState<Estat>(passada ? { tipus: "ok", actuacio: passada } : { tipus: "carregant" });
@@ -46,18 +48,15 @@ export default function ActuacioDetall() {
   const [errorPdf, setErrorPdf] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Demana l'actuació, si no l'ha passada la pantalla anterior
+  // Demana l'actuació (en entrar i cada cop que es torna a l'aplicació)
   useEffect(() => {
-    if (passada) {
-      setEstat({ tipus: "ok", actuacio: passada });
-      return;
-    }
     if (!Number.isInteger(id) || id <= 0) {
       setEstat({ tipus: "no_disponible" });
       return;
     }
     let cancelat = false;
-    setEstat({ tipus: "carregant" });
+    // Mentre arriba, es continua veient el que ja hi havia (al principi, el que ha passat la pantalla anterior)
+    setEstat((ara) => (ara.tipus === "ok" ? ara : { tipus: "carregant" }));
     actuacioApi
       .detall(entitat.id, idEspectacle, id)
       .then((actuacio) => {
@@ -65,13 +64,16 @@ export default function ActuacioDetall() {
       })
       .catch((e) => {
         if (cancelat) return;
-        setEstat(e instanceof ApiError && e.status === 404 ? { tipus: "no_disponible" } : { tipus: "error" });
+        // Si ja no hi és, es diu; si és un altre error i ja hi havia dades, es continuen veient
+        setEstat((ara) =>
+          e instanceof ApiError && e.status === 404 ? { tipus: "no_disponible" } : ara.tipus === "ok" ? ara : { tipus: "error" }
+        );
       });
     return () => {
       cancelat = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entitat.id, idEspectacle, id]);
+  }, [entitat.id, idEspectacle, id, refresc]);
 
   // El menú es tanca en clicar fora o amb Escape
   useEffect(() => {

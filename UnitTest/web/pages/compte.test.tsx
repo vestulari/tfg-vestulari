@@ -40,6 +40,17 @@ describe('LogIn', () => {
     expect(ubicacio()).toBe('/inici')
   })
 
+  it("si s'hi arriba perquè la sessió ha caducat, ho explica un sol cop", () => {
+    senseSessio()
+    sessionStorage.setItem('vestulari:sessio-caducada', '1')
+    const { unmount } = munta()
+    expect(screen.getByRole('status')).toHaveTextContent('La teva sessió ha caducat. Torna a iniciar sessió.')
+    expect(sessionStorage.getItem('vestulari:sessio-caducada')).toBeNull()
+    unmount()
+    munta()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
   it('entra amb el correu i la contrasenya', async () => {
     senseSessio()
     vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({ error: null } as never)

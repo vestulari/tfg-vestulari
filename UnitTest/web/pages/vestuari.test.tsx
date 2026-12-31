@@ -16,7 +16,7 @@ import EditaTipusPeca from '@web/pages/EditaTipusPeca'
 import PecaDetall from '@web/pages/PecaDetall'
 import EditaPeca from '@web/pages/EditaPeca'
 import ColorsVestuari from '@web/pages/ColorsVestuari'
-import { entitatDe, estatNavegacio, muntaPagina, ubicacio } from './ajudes'
+import { entitatDe, estatNavegacio, muntaPagina, provaRecarrega, ubicacio } from './ajudes'
 
 const tipus: TipusPecaDto[] = [
   { id: 1, nom: 'Camisa', atributs: [{ id: 11, nom: 'Talla', tipus: 'string' }, { id: 12, nom: 'Color', tipus: 'color' }] },
@@ -220,6 +220,7 @@ describe('EditaTipusPeca', () => {
     vi.mocked(vestuariApi.creaTipus).mockResolvedValue({ id: 3, nom: 'Faixa', atributs: [] })
     nou()
     const nom = await screen.findByRole('textbox', { name: 'Nom del tipus de peça' })
+    expect(screen.getByRole('heading', { name: 'Dades del tipus de peça' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Torna enrere' })).toHaveAttribute('href', '/entitat/1/vestuari/tipus')
     await userEvent.type(nom, 'Faixa')
     await userEvent.click(screen.getByRole('button', { name: 'Crear' }))
@@ -316,6 +317,17 @@ describe('PecaDetall', () => {
     expect(screen.getByRole('img', { name: 'Foto de Camisa blanca' })).toHaveAttribute('src', 'https://r2/foto.webp')
   })
 
+  it("sempre torna a demanar la peça, també en tornar a l'aplicació", async () => {
+    catalegs()
+    await provaRecarrega({
+      detall: vi.mocked(vestuariApi.peca),
+      munta: () => munta('/entitat/1/vestuari/peces/7', { peca: peca() }),
+      passat: 'Camisa blanca',
+      fresc: { dada: peca({ nom: 'Camisa crua' }), titol: 'Camisa crua' },
+      noHiEs: 'Aquesta peça no existeix.',
+    })
+  })
+
   it('sense valors, sense foto ni descripció, amb un tipus que ja no hi és, i amb avís', async () => {
     catalegs()
     munta('/entitat/1/vestuari/peces/7', {
@@ -323,7 +335,7 @@ describe('PecaDetall', () => {
       avis: "La foto no s'ha pogut pujar.",
     })
     expect(await screen.findByRole('alert')).toHaveTextContent("La foto no s'ha pogut pujar.")
-    expect(vestuariApi.peca).not.toHaveBeenCalled()
+    expect(vestuariApi.peca).toHaveBeenCalledWith(1, 7)
     await screen.findByText('Sense foto')
     expect(screen.getAllByRole('definition').map((d) => d.textContent)).toEqual(['Camisa', '—', '—', '—'])
     expect(screen.getByText('Sense descripció.')).toBeInTheDocument()
@@ -449,6 +461,7 @@ describe('EditaPeca', () => {
     nova()
     expect(screen.getByText('Carregant…')).toBeInTheDocument()
     await userEvent.type(await screen.findByLabelText('Nom de la peça'), 'Faldilla')
+    expect(screen.getByRole('heading', { name: 'Dades de la peça' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Torna enrere' })).toHaveAttribute('href', '/entitat/1/vestuari')
     // Sense tipus triat no es desa
     await guarda()

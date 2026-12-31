@@ -2,9 +2,11 @@
 // a la seva ruta, dins de l'entitat si cal, veient cap on navega.
 
 import type { ReactElement } from 'react'
-import { render, screen } from '@testing-library/react'
+import { expect, type Mock } from 'vitest'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { EntitatDetallDto, UsuariDto } from '@tfg-vestulari/shared'
+import { ApiError } from '@web/adapters/api/ApiClient'
 import Entitat from '@web/pages/Entitat'
 
 export const USUARI: UsuariDto = { id: 'u1', nom: 'Marc', imatgeUrl: null, email: 'marc@exemple.cat', invitacionsPendents: 0 }
@@ -76,4 +78,39 @@ export function muntaPagina(pagina: ReactElement, { patro, ruta, estat, fills }:
       <Ubicacio />
     </MemoryRouter>
   )
+}
+
+// Simula que es torna a l'aplicació (la pestanya o l'app tornen a ser visibles)
+export const tornaALAplicacio = () => act(() => void document.dispatchEvent(new Event('visibilitychange')))
+
+type Recarrega = {
+  // La crida que demana el detall, i com es munta la pantalla amb les dades passades
+  detall: Mock
+  munta: () => void
+  // El títol amb les dades passades, i el que hi ha d'haver amb les que retorna l'API
+  passat: string
+  fresc: { dada: unknown; titol: string }
+  // El que diu la pantalla si ja no hi és
+  noHiEs: string
+}
+
+// Comprova com una pantalla de detall torna a demanar les dades: es veuen les passades fins que arriben les de
+// l'API; en tornar a l'aplicació es tornen a demanar; si llavors falla, es continuen veient, i si ja no hi és, es diu
+export async function provaRecarrega({ detall, munta, passat, fresc, noHiEs }: Recarrega) {
+  let resol: (v: unknown) => void = () => {}
+  detall.mockReturnValueOnce(new Promise((r) => (resol = r)))
+  munta()
+  expect(await screen.findByRole('heading', { name: passat })).toBeInTheDocument()
+  act(() => resol(fresc.dada))
+  expect(await screen.findByRole('heading', { name: fresc.titol })).toBeInTheDocument()
+
+  detall.mockRejectedValueOnce(new Error('xarxa'))
+  tornaALAplicacio()
+  await waitFor(() => expect(detall).toHaveBeenCalledTimes(2))
+  await act(async () => {})
+  expect(screen.getByRole('heading', { name: fresc.titol })).toBeInTheDocument()
+
+  detall.mockRejectedValueOnce(new ApiError(404, 'No hi és'))
+  tornaALAplicacio()
+  expect(await screen.findByText(noHiEs)).toBeInTheDocument()
 }

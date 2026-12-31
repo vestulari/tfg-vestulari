@@ -17,7 +17,7 @@ import Capcalera from "../components/Capcalera";
 import Confirmacio from "../components/Confirmacio";
 import { useColors, useTipusPeca } from "../context/CatalegsContext";
 import { useEntitat } from "../context/EntitatContext";
-import { useDadaPassada } from "../lib/navegacio";
+import { useDadaPassada, useRefresc } from "../lib/navegacio";
 import { useTornadaAmbEstat } from "../lib/tornada";
 import "../components/Formulari.css";
 import "./PecaDetall.css";
@@ -29,8 +29,8 @@ type Estat =
   | { tipus: "ok"; peca: PecaDetallDto; atributs: AtributPecaDto[]; colors: ColorDto[] };
 
 // La fletxa torna on s'ha obert (per exemple, l'escenari d'una escena) o, si no se'n recorda cap, a l'inventari.
-// Els atributs del tipus i la paleta surten dels catàlegs de l'entitat. La peça només es demana a l'API
-// si la pantalla anterior no l'ha passada (per exemple, en tornar d'editar-la).
+// Els atributs del tipus i la paleta surten dels catàlegs de l'entitat. La peça sempre es demana a l'API,
+// també en tornar a l'aplicació; mentrestant es veu la que ha passat la pantalla anterior, si n'hi ha.
 // Si en venim d'inserir-la i la foto no s'ha pogut pujar, ho diu l'avís que arriba amb la navegació.
 export default function PecaDetall() {
   const entitat = useEntitat();
@@ -41,6 +41,7 @@ export default function PecaDetall() {
   const esAdmin = entitat.perfil.esAdministrador;
   const avis = (ubicacio.state as { avis?: string } | null)?.avis ?? null;
 
+  const refresc = useRefresc();
   const passada = useDadaPassada<PecaDetallDto>("peca", id);
   const tipus = useTipusPeca();
   const colors = useColors();
@@ -55,18 +56,15 @@ export default function PecaDetall() {
   const [errorFitxa, setErrorFitxa] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Demana la peça, si no l'ha passada la pantalla anterior
+  // Demana la peça (en entrar i cada cop que es torna a l'aplicació)
   useEffect(() => {
-    if (passada) {
-      setCarrega({ tipus: "ok", peca: passada });
-      return;
-    }
     if (!Number.isInteger(id) || id <= 0) {
       setCarrega({ tipus: "no_disponible" });
       return;
     }
     let cancelat = false;
-    setCarrega({ tipus: "carregant" });
+    // Mentre arriba, es continua veient el que ja hi havia (al principi, el que ha passat la pantalla anterior)
+    setCarrega((ara) => (ara.tipus === "ok" ? ara : { tipus: "carregant" }));
     vestuariApi
       .peca(entitat.id, id)
       .then((peca) => {
@@ -74,13 +72,16 @@ export default function PecaDetall() {
       })
       .catch((e) => {
         if (cancelat) return;
-        setCarrega(e instanceof ApiError && e.status === 404 ? { tipus: "no_disponible" } : { tipus: "error" });
+        // Si ja no hi és, es diu; si és un altre error i ja hi havia dades, es continuen veient
+        setCarrega((ara) =>
+          e instanceof ApiError && e.status === 404 ? { tipus: "no_disponible" } : ara.tipus === "ok" ? ara : { tipus: "error" }
+        );
       });
     return () => {
       cancelat = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entitat.id, id]);
+  }, [entitat.id, id, refresc]);
 
   // Junta la peça amb els atributs del seu tipus i la paleta. Fins que no hi és tot, es mostra "Carregant…".
   const tipusDeLaPeca =

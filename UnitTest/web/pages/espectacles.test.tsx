@@ -11,7 +11,7 @@ import { espectacleApi } from '@web/adapters/api/EspectacleApi'
 import Espectacles from '@web/pages/Espectacles'
 import EspectacleDetall from '@web/pages/EspectacleDetall'
 import EditaEspectacle from '@web/pages/EditaEspectacle'
-import { entitatDe, estatNavegacio, muntaPagina, ubicacio } from './ajudes'
+import { entitatDe, estatNavegacio, muntaPagina, provaRecarrega, ubicacio } from './ajudes'
 
 const espectacle = (e: Partial<EspectacleDetallDto> = {}): EspectacleDetallDto => ({
   id: 3,
@@ -101,10 +101,20 @@ describe('EspectacleDetall', () => {
     expect(screen.getByRole('link', { name: /Festa Major/ })).toBeInTheDocument()
   })
 
+  it("sempre torna a demanar l'espectacle, també en tornar a l'aplicació", async () => {
+    await provaRecarrega({
+      detall: vi.mocked(espectacleApi.detall),
+      munta: () => munta('/entitat/1/espectacles/3', { espectacle: espectacle() }),
+      passat: 'Rondalla',
+      fresc: { dada: espectacle({ nom: 'Rondalla nova' }), titol: 'Rondalla nova' },
+      noHiEs: 'Aquest espectacle no existeix.',
+    })
+  })
+
   it('sense descripció, ni actuacions ni escenes', async () => {
     munta('/entitat/1/espectacles/3', { espectacle: espectacle({ descripcio: null, actuacions: [], escenes: [] }) })
     expect(await screen.findByText('Aquest espectacle encara no té descripció.')).toBeInTheDocument()
-    expect(espectacleApi.detall).not.toHaveBeenCalled()
+    expect(espectacleApi.detall).toHaveBeenCalledWith(1, 3)
     expect(within(screen.getByRole('main')).getByText('Aquest espectacle encara no té cap actuació.')).toBeInTheDocument()
     // Sense actuacions no hi ha cercador
     expect(screen.queryByRole('searchbox')).toBeNull()
@@ -273,6 +283,7 @@ describe('EditaEspectacle', () => {
     vi.mocked(espectacleApi.crea).mockResolvedValue(espectacle({ id: 9 }))
     nou()
     const nom = await screen.findByLabelText("Nom de l'espectacle")
+    expect(screen.getByRole('heading', { name: "Dades de l'espectacle" })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Torna enrere' })).toHaveAttribute('href', '/entitat/1/espectacles')
     // Sense nom no es pot guardar
     await guarda()

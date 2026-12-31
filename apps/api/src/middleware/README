@@ -1,6 +1,8 @@
 Funcions intermediàries que s'executen abans de processar una petició.
 
-- auth.ts: mira que el token de Supabase sigui vàlid i guarda l'id i el correu de l'usuari a la request.
+- auth.ts: mira que el token de Supabase sigui vàlid (amb 30 segons de marge per si els rellotges no van ben bé
+  igual) i guarda l'id i el correu de l'usuari a la request. Si no n'hi ha, respon "Has d'iniciar sessió per fer
+  això."; si no val o ha caducat, "La sessió ha caducat. Torna a iniciar sessió."
   Si no ho és, respon 401 i la petició no arriba mai a la ruta.
 - bd.ts: obre la connexió amb la base de dades, la deixa a c.get('sql') i la tanca quan s'acaba.
 

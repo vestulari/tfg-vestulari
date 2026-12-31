@@ -18,6 +18,7 @@ import {
   errorColors,
   errorCorreu,
   errorDataActuacio,
+  avuiArreu,
   errorDataCreacio,
   errorDataEstrena,
   errorDescripcio,
@@ -94,6 +95,20 @@ describe('errorDescripcio', () => {
     expect(errorDescripcio('')).toBeNull()
     expect(errorDescripcio(llarg(DESCRIPCIO_MAX))).toBeNull()
     expect(errorDescripcio(llarg(DESCRIPCIO_MAX + 1))).toContain(`${DESCRIPCIO_MAX}`)
+  })
+})
+
+describe('avuiArreu', () => {
+  it("és el dia d'avui a UTC+14, sigui quina sigui l'hora", () => {
+    // Les 23:30 UTC del 31 de desembre ja són l'1 de gener a UTC+14 (i a les 00:30 d'aquí)
+    const d = avuiArreu(new Date(Date.UTC(2026, 11, 31, 23, 30)))
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2027, 0, 1])
+    // A les 08:00 UTC ja és el dia següent a UTC+14
+    const e = avuiArreu(new Date(Date.UTC(2026, 5, 15, 8, 0)))
+    expect([e.getFullYear(), e.getMonth(), e.getDate()]).toEqual([2026, 5, 15])
+    const f = avuiArreu(new Date(Date.UTC(2026, 5, 15, 10, 0)))
+    expect([f.getFullYear(), f.getMonth(), f.getDate()]).toEqual([2026, 5, 16])
+    expect(avuiArreu()).toBeInstanceOf(Date)
   })
 })
 

@@ -2,7 +2,10 @@ Vistes de la pàgina web
 
 Cada pantalla té la seva ruta, i les rutes estan definides a index.tsx:
 - LandingPage (/): la presentació de l'app
-- LogIn (/login): iniciar sessió i registrar-se
+- LogIn (/login): iniciar sessió i registrar-se. Si s'hi arriba perquè la sessió ha caducat, ho diu.
+  Les pantalles de detall (perfil, peça, espectacle, actuació, i l'escenari i les persones des del detall) sempre
+  demanen les dades a l'API, també en tornar a l'aplicació. Mentrestant mostren les que ha passat la pantalla
+  anterior, si n'hi ha, i si una recàrrega falla continuen mostrant el que tenien.
 - Inici (/inici): les entitats de l'usuari i el botó per crear-ne una
 - Compte (/compte): canviar el nom i la contrasenya, i tancar sessió
 - Invitacions (/invitacions): les invitacions pendents
@@ -50,8 +53,9 @@ Cada pantalla té la seva ruta, i les rutes estan definides a index.tsx:
   per veure les actuacions (amb un cercador pel nom o per la data, i el botó "Nova actuació") o les escenes. Al
   menú ⋯, editar o
   eliminar l'espectacle (administradors).
-- EditaEspectacle (/entitat/:id/espectacles/nou i .../:espectacleId/editar, només administradors): el nom, la
-  data d'estrena (només l'any és obligatori i pot ser futura), la descripció i les escenes (LlistaEscenes).
+- EditaEspectacle (/entitat/:id/espectacles/nou i .../:espectacleId/editar, només administradors): amb el
+  títol "Dades de l'espectacle", el nom, la data d'estrena (només l'any és obligatori i pot ser futura), la
+  descripció i les escenes (LlistaEscenes).
 - ActuacioDetall (/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId): el nom, la data, el botó de les
   persones que actuen i les escenes amb quantes persones hi ha a l'escenari (cadascuna porta al seu escenari).
   Al menú ⋯: descarregar el PDF de l'actuació, amb o sense vestuari (tothom; lib/fitxaActuacio.ts), i editar o
@@ -65,9 +69,9 @@ Cada pantalla té la seva ruta, i les rutes estan definides a index.tsx:
   comentar qui ja era a l'escenari d'aquesta escena a l'actuació guardada. Una peça no es pot compartir dins d'una escena: al vestuari disponible
   només hi surten les que no porta ningú. Guardar torna al formulari amb els canvis (posicions i vestuari), que es
   desen amb l'actuació. Sortir amb la fletxa amb canvis sense guardar pregunta abans.
-- EditaActuacio (.../actuacions/nova, amb ?de=id per copiar-ne una, i .../:actuacioId/editar, només admins): el nom,
-  la data, les persones i les escenes (cadascuna porta al seu escenari). Treballa sobre l'esborrany
-  d'EsborranyActuacioContext i ho desa tot a Guardar.
+- EditaActuacio (.../actuacions/nova, amb ?de=id per copiar-ne una, i .../:actuacioId/editar, només admins): amb
+  el títol "Dades de l'actuació", el nom, la data, les persones i les escenes (cadascuna porta al seu escenari).
+  Treballa sobre l'esborrany d'EsborranyActuacioContext i ho desa tot a Guardar.
 - PersonesActuacio (.../persones): les persones que actuen. Des del detall només es miren; dins de l'esborrany s'hi
   poden afegir intèrprets (amb una vista com la d'Intèrprets, sense el toggle: cercador i quadrats; els que ja
   actuen surten en gris clar) i treure'n (seleccionant-los; en confirmar-ho ja es treuen, també de l'escenari de

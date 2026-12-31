@@ -13,7 +13,7 @@ import CompartirPerfil from "../components/CompartirPerfil";
 import Confirmacio from "../components/Confirmacio";
 import { usePlantilla } from "../context/CatalegsContext";
 import { useEntitat } from "../context/EntitatContext";
-import { useDadaPassada } from "../lib/navegacio";
+import { useDadaPassada, useRefresc } from "../lib/navegacio";
 import "./PerfilDetall.css";
 
 type Estat =
@@ -28,8 +28,8 @@ type Accio = "descomparteix" | "cancela";
 const mostra = (v: string | number | null | undefined) =>
   v === null || v === undefined || v === "" ? "—" : String(v);
 
-// La plantilla surt dels catàlegs de l'entitat, i el perfil només es demana si la pantalla anterior
-// no l'ha passat (per exemple, en tornar d'editar-lo). Les accions ja retornen el perfil actualitzat.
+// La plantilla surt dels catàlegs de l'entitat, i el perfil sempre es demana a l'API (també en tornar
+// a l'aplicació); mentrestant es veu el que ha passat la pantalla anterior, si n'hi ha. Les accions ja retornen el perfil actualitzat.
 // No es pot descompartir el perfil del creador ni el propi (ho comprova també l'API).
 export default function PerfilDetall() {
   const entitat = useEntitat();
@@ -37,6 +37,7 @@ export default function PerfilDetall() {
   const idPerfil = Number(perfilId);
   const esAdmin = entitat.perfil.esAdministrador;
 
+  const refresc = useRefresc();
   const passat = useDadaPassada<PerfilDetallDto>("perfil", idPerfil);
   const plantilla = usePlantilla();
 
@@ -46,18 +47,15 @@ export default function PerfilDetall() {
   const [enviant, setEnviant] = useState(false);
   const [errorAccio, setErrorAccio] = useState<string | null>(null);
 
-  // Demana el perfil a l'API, si no l'ha passat la pantalla anterior
+  // Demana el perfil (en entrar i cada cop que es torna a l'aplicació)
   useEffect(() => {
-    if (passat) {
-      setEstat({ tipus: "ok", perfil: passat });
-      return;
-    }
     if (!Number.isInteger(idPerfil) || idPerfil <= 0) {
       setEstat({ tipus: "no_disponible" });
       return;
     }
     let cancelat = false;
-    setEstat({ tipus: "carregant" });
+    // Mentre arriba, es continua veient el que ja hi havia (al principi, el que ha passat la pantalla anterior)
+    setEstat((ara) => (ara.tipus === "ok" ? ara : { tipus: "carregant" }));
     perfilApi
       .detall(entitat.id, idPerfil)
       .then((perfil) => {
@@ -65,14 +63,16 @@ export default function PerfilDetall() {
       })
       .catch((e) => {
         if (cancelat) return;
-        setEstat(e instanceof ApiError && e.status === 404 ? { tipus: "no_disponible" } : { tipus: "error" });
+        // Si ja no hi és, es diu; si és un altre error i ja hi havia dades, es continuen veient
+        setEstat((ara) =>
+          e instanceof ApiError && e.status === 404 ? { tipus: "no_disponible" } : ara.tipus === "ok" ? ara : { tipus: "error" }
+        );
       });
     return () => {
       cancelat = true;
     };
-    // Només cal tornar-lo a mirar si canvia el perfil (el passat és el mateix objecte mentre som aquí)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entitat.id, idPerfil]);
+  }, [entitat.id, idPerfil, refresc]);
 
   // Fa l'acció confirmada (descompartir o cancel·lar la invitació). L'API ja retorna el perfil actualitzat.
   async function executa() {

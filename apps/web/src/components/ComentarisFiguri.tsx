@@ -2,6 +2,8 @@
 // Com a Instagram: sota de cada comentari hi ha totes les seves respostes en una sola llista, i qualsevol comentari
 // es pot respondre (la resposta comença amb "@nom" de qui es respon). Tothom de l'entitat en pot escriure;
 // cadascú pot eliminar els seus, i els administradors qualsevol. Es desen a l'instant, no amb el Guardar.
+// Mentre la pestanya és oberta, es tornen a demanar cada 30 segons i en tornar a l'aplicació, perquè surtin els
+// que escriuen els altres.
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { COMENTARI_MAX, errorComentari, type ComentariDto } from "@tfg-vestulari/shared";
@@ -10,8 +12,12 @@ import { comentariApi } from "../adapters/api/ComentariApi";
 import type { FiguriRef } from "../adapters/interfaces/ComentariGateway";
 import Confirmacio from "./Confirmacio";
 import { dataHora } from "../lib/dates";
+import { useRefresc } from "../lib/navegacio";
 import "./Formulari.css";
 import "./ComentarisFiguri.css";
+
+// Cada quant es tornen a demanar els comentaris mentre es miren
+export const REFRESC_COMENTARIS_MS = 30_000;
 
 type Props = {
   figuri: FiguriRef;
@@ -34,6 +40,22 @@ export default function ComentarisFiguri({ figuri, onRecompte }: Props) {
   const [errorElimina, setErrorElimina] = useState<string | null>(null);
 
   const { entitatId, espectacleId, actuacioId, escenaId, perfilId } = figuri;
+  // Si ja hi ha la llista (si falla una recàrrega, es continua veient la que hi havia)
+  const teLlista = useRef(false);
+  useEffect(() => {
+    teLlista.current = comentaris !== null;
+  }, [comentaris]);
+
+  // Cada 30 segons (només si l'aplicació es veu) i en tornar-hi, es tornen a demanar
+  const refresc = useRefresc();
+  const [tic, setTic] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") setTic((n) => n + 1);
+    }, REFRESC_COMENTARIS_MS);
+    return () => clearInterval(t);
+  }, []);
+
   useEffect(() => {
     let cancelat = false;
     comentariApi
@@ -41,16 +63,17 @@ export default function ComentarisFiguri({ figuri, onRecompte }: Props) {
       .then((l) => {
         if (cancelat) return;
         setComentaris(l);
+        setError(false);
         onRecompte(l.length);
       })
       .catch(() => {
-        if (!cancelat) setError(true);
+        if (!cancelat && !teLlista.current) setError(true);
       });
     return () => {
       cancelat = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entitatId, espectacleId, actuacioId, escenaId, perfilId]);
+  }, [entitatId, espectacleId, actuacioId, escenaId, perfilId, refresc, tic]);
 
   // Posa la llista nova (la retorna l'API després d'escriure o eliminar) i en diu quants n'hi ha
   function actualitza(llista: ComentariDto[]) {

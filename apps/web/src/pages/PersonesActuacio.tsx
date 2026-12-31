@@ -2,7 +2,7 @@
 // s'edita (dins de l'esborrany), s'hi poden afegir intèrprets i treure'n, i Guardar torna al formulari.
 // No es desa res a l'API fins que es guarda el formulari de l'actuació.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ActuacioDetallDto, PersonaActuacioDto, PerfilResumDto } from "@tfg-vestulari/shared";
 import { ApiError } from "../adapters/api/ApiClient";
@@ -16,7 +16,7 @@ import IconaPersona from "../components/IconaPersona";
 import { useEntitat } from "../context/EntitatContext";
 import { useEsborranyActuacioOpcional } from "../context/EsborranyActuacioContext";
 import { coincideix } from "../lib/cerca";
-import { useDadaPassada } from "../lib/navegacio";
+import { useDadaPassada, useRefresc } from "../lib/navegacio";
 import "../components/Formulari.css";
 import "./EditaEspectacle.css";
 import "./Interprets.css";
@@ -157,28 +157,40 @@ function Lectura() {
   const { espectacleId, actuacioId } = useParams();
   const idEspectacle = Number(espectacleId);
   const id = Number(actuacioId);
+  const refresc = useRefresc();
   const passada = useDadaPassada<ActuacioDetallDto>("actuacio", id);
   const [actuacio, setActuacio] = useState<ActuacioDetallDto | null>(passada);
+  // Si ja hi ha l'actuació (per saber-ho quan falla una recàrrega)
+  const teActuacio = useRef(actuacio !== null);
+  useEffect(() => {
+    teActuacio.current = actuacio !== null;
+  }, [actuacio]);
   const [error, setError] = useState<string | null>(null);
 
+  // Demana sempre l'actuació (en entrar i en tornar a l'aplicació); mentrestant es veu la passada, si n'hi ha
   useEffect(() => {
-    if (passada) return;
     let cancelat = false;
     actuacioApi
       .detall(entitat.id, idEspectacle, id)
       .then((a) => {
-        if (!cancelat) setActuacio(a);
+        if (!cancelat) {
+          setActuacio(a);
+          setError(null);
+        }
       })
       .catch((e) => {
-        if (!cancelat) {
-          setError(e instanceof ApiError && e.status === 404 ? "Aquesta actuació no existeix." : "No s'ha pogut carregar l'actuació.");
-        }
+        if (cancelat) return;
+        const noHiEs = e instanceof ApiError && e.status === 404;
+        // Si és un altre error i ja hi havia l'actuació, es continua veient
+        if (!noHiEs && teActuacio.current) return;
+        setActuacio(null);
+        setError(noHiEs ? "Aquesta actuació no existeix." : "No s'ha pogut carregar l'actuació.");
       });
     return () => {
       cancelat = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entitat.id, idEspectacle, id]);
+  }, [entitat.id, idEspectacle, id, refresc]);
 
   const tornada = `/entitat/${entitat.id}/espectacles/${idEspectacle}/actuacions/${id}`;
 

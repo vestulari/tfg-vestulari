@@ -65,6 +65,34 @@ describe('CatalegsProvider', () => {
     expect(vestuariApi.colors).toHaveBeenCalledTimes(2)
   })
 
+  it("en tornar a l'aplicació, torna a demanar només els que ja hi eren; si llavors falla, es queda amb el que tenia", async () => {
+    const { result } = renderHook(() => useColors(), { wrapper })
+    await waitFor(() => expect(result.current.dades).toHaveLength(1))
+    const torna = () => act(() => void document.dispatchEvent(new Event('visibilitychange')))
+
+    vi.mocked(vestuariApi.colors).mockResolvedValueOnce([
+      { id: 1, nom: 'Blanc', hex: '#FFFFFF' },
+      { id: 2, nom: 'Negre', hex: '#000000' },
+    ])
+    torna()
+    await waitFor(() => expect(result.current.dades).toHaveLength(2))
+    // Els que no s'havien demanat no es demanen
+    expect(entitatApi.plantilla).not.toHaveBeenCalled()
+
+    vi.mocked(vestuariApi.colors).mockRejectedValueOnce(new Error('xarxa'))
+    torna()
+    await waitFor(() => expect(vestuariApi.colors).toHaveBeenCalledTimes(3))
+    await act(async () => {})
+    expect(result.current).toEqual({ dades: expect.any(Array), error: false })
+    expect(result.current.dades).toHaveLength(2)
+
+    // Si la pestanya s'amaga, no es demana res
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    torna()
+    expect(vestuariApi.colors).toHaveBeenCalledTimes(3)
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+  })
+
   it("s'actualitza amb el que retorna l'API en desar", async () => {
     const { result } = renderHook(() => ({ t: useTipusPeca(), p: usePlantilla(), c: useColors(), a: useActualitzaCatalegs() }), {
       wrapper,

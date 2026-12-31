@@ -3,8 +3,11 @@
 // la compressió d'imatges i la fitxa en PDF. Les dades de prova són a UnitTest/web/pages/ajudes.tsx.
 
 import { beforeEach, vi } from 'vitest'
+import { actuacioApi } from '@web/adapters/api/ActuacioApi'
 import { comentariApi } from '@web/adapters/api/ComentariApi'
 import { entitatApi } from '@web/adapters/api/EntitatApi'
+import { espectacleApi } from '@web/adapters/api/EspectacleApi'
+import { perfilApi } from '@web/adapters/api/PerfilApi'
 import { vestuariApi } from '@web/adapters/api/VestuariApi'
 import { useUsuari } from '@web/auth/UsuariProvider'
 import { useAuth, useTancaSessio } from '@web/auth/AuthProvider'
@@ -36,6 +39,13 @@ beforeEach(() => {
   vi.mocked(vestuariApi.colors).mockResolvedValue([])
   vi.mocked(vestuariApi.peces).mockResolvedValue([])
   vi.mocked(comentariApi.llista).mockResolvedValue([])
+  // Els detalls sempre es tornen a demanar, encara que la pantalla anterior els hagi passat. Per defecte la
+  // resposta no arriba mai, i així es veu el que s'ha passat (cada test diu què respon l'API quan li cal)
+  const maiNoArriba = () => new Promise<never>(() => {})
+  vi.mocked(actuacioApi.detall).mockImplementation(maiNoArriba)
+  vi.mocked(espectacleApi.detall).mockImplementation(maiNoArriba)
+  vi.mocked(vestuariApi.peca).mockImplementation(maiNoArriba)
+  vi.mocked(perfilApi.detall).mockImplementation(maiNoArriba)
   // La càmera: sense pantalla tàctil i sense webcam (TriaImatge obre directament la galeria)
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
   URL.createObjectURL = vi.fn(() => 'blob:previsualitzacio')

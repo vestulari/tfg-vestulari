@@ -22,7 +22,9 @@ describe('auth', () => {
   const crida = (header?: string) => app.request('/', { headers: header ? { Authorization: header } : {} }, ENV)
 
   it('401 si falta el token o no és Bearer', async () => {
-    expect((await crida()).status).toBe(401)
+    const res = await crida()
+    expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({ error: "Has d'iniciar sessió per fer això." })
     expect((await crida('Basic x')).status).toBe(401)
   })
 
@@ -30,7 +32,7 @@ describe('auth', () => {
     vi.mocked(jose.jwtVerify).mockResolvedValue({ payload: { sub: 'u1', email: 'a@b.cat' } } as never)
     const res = await crida('Bearer abc')
     expect(await res.json()).toEqual({ userId: 'u1', email: 'a@b.cat' })
-    expect(jose.jwtVerify).toHaveBeenCalledWith('abc', 'claus', { issuer: 'https://supabase.test/auth/v1', audience: 'authenticated' })
+    expect(jose.jwtVerify).toHaveBeenCalledWith('abc', 'claus', { issuer: 'https://supabase.test/auth/v1', audience: 'authenticated', clockTolerance: 30 })
   })
 
   it('el correu és null si no és un text', async () => {
@@ -40,7 +42,9 @@ describe('auth', () => {
 
   it('401 si el token no és vàlid o no té usuari', async () => {
     vi.mocked(jose.jwtVerify).mockRejectedValue(new Error('caducat'))
-    expect((await crida('Bearer abc')).status).toBe(401)
+    const res = await crida('Bearer abc')
+    expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({ error: 'La sessió ha caducat. Torna a iniciar sessió.' })
     vi.mocked(jose.jwtVerify).mockResolvedValue({ payload: {} } as never)
     expect((await crida('Bearer abc')).status).toBe(401)
   })

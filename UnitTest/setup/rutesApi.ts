@@ -11,7 +11,7 @@ vi.mock('@api/middleware/auth', async () => {
   const { createMiddleware } = await import('hono/factory')
   return {
     auth: createMiddleware(async (c, next) => {
-      if (!c.req.header('Authorization')?.startsWith('Bearer ')) return c.json({ error: 'Falta el token' }, 401)
+      if (!c.req.header('Authorization')?.startsWith('Bearer ')) return c.json({ error: "Has d'iniciar sessió per fer això." }, 401)
       c.set('userId', 'u1')
       c.set('email', 'u1@exemple.cat')
       await next()

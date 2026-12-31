@@ -14,29 +14,23 @@
   background: #f0f4f9;
 }
 
-/* La fletxa a l'esquerra i el nom, en gran i centrat */
+/* La fletxa a l'esquerra i el títol ("Dades de..."), en gran i centrat */
 .edita-espectacle__cap {
   display: grid;
   grid-template-columns: 5rem 1fr 5rem;
   align-items: center;
 }
 
-.edita-espectacle__nom {
+.edita-espectacle__titol {
   grid-column: 2;
   min-width: 0;
-  padding: 0.2rem 0.6rem;
-  border: 0;
-  border-radius: 1rem;
-  background: none;
+  margin: 0;
   color: #111;
-  font: inherit;
   font-size: clamp(1.6rem, 4vw, 3.4rem);
+  font-weight: 400;
   text-align: center;
+  overflow-wrap: anywhere;
 }
-
-.edita-espectacle__nom::placeholder { color: #111; }
-.edita-espectacle__nom:hover { background: #e9eff6; }
-.edita-espectacle__nom:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; background: #fff; }
 
 /* La data d'estrena, a la dreta */
 .edita-espectacle__estrena {
@@ -60,6 +54,11 @@
 }
 
 .edita-espectacle__fila .formulari__etiqueta { padding-top: 1rem; text-align: right; }
+
+/* El nom: l'etiqueta al mig del camp, que és blanc com la descripció */
+.edita-espectacle__fila--centrada { align-items: center; }
+.edita-espectacle__fila--centrada .formulari__etiqueta { padding-top: 0; }
+.edita-espectacle__camp { width: 100%; background: #fff; }
 .edita-espectacle__descripcio { min-height: 7rem; background: #fff; }
 
 .edita-espectacle__escenes { display: flex; flex-direction: column; gap: 0.8rem; padding-left: 1rem; }

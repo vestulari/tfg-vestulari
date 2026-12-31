@@ -6,8 +6,11 @@ Utilitats del frontend que no són components
 - cerca.ts: coincideix(), per filtrar llistes amb el cercador sense mirar majúscules ni accents.
 - perfils.ts: passa els perfils i la plantilla del format de l'API al dels formularis, i al revés.
 - navegacio.ts: useDadaPassada(), per rebre l'objecte que ha passat la pantalla anterior en navegar (per exemple,
-  el perfil del detall a la pantalla d'editar). Així no s'ha de tornar a demanar. Si no n'hi ha (en recarregar),
-  la pantalla el demana a l'API com sempre.
+  el perfil del detall a la pantalla d'editar). El navegador el guarda a l'historial i, en recarregar o tornar
+  enrere, torna el mateix objecte encara que hagi canviat: per això les pantalles de detall només el fan servir
+  per mostrar alguna cosa de seguida, i sempre demanen el de l'API. useRefresc() és un número que augmenta cada
+  cop que es torna a l'aplicació (la pestanya torna a ser visible): les pantalles el posen a les dependències de
+  l'efecte que demana les dades, i així es veu el que hagin canviat els altres mentrestant.
 - actuacions.ts: textPersones(), el text de quantes persones actuen en una escena ("Actuen 4 persones").
 - escenari.ts: els càlculs de l'escenari: passar del punter a coordenades (0-1000), mantenir la persona dins dels
   marges, saber si un lloc és lliure i trobar el lloc lliure més a prop del centre.

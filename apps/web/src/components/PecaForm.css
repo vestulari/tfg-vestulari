@@ -3,22 +3,13 @@
 .peca-form { gap: 1.2rem; }
 
 /* El nom fa de títol de la pantalla */
-.peca-form__nom {
-  width: 100%;
-  padding: 0.3rem 1rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
+.peca-form__titol {
+  margin: 0;
   color: #111;
-  font: inherit;
   font-size: clamp(1.8rem, 3.6vw, 3rem);
+  font-weight: 400;
   text-align: center;
 }
-
-.peca-form__nom::placeholder { color: #111; }
-.peca-form__nom:hover { border-bottom-color: #cfd8e3; }
-.peca-form__nom:focus-visible { outline: none; border-bottom-color: var(--blue); }
-.peca-form__nom:focus::placeholder { color: #9aa0a8; }
 
 .peca-form__cos {
   display: grid;
@@ -44,6 +35,8 @@
 
 .peca-form__parell .formulari__etiqueta { text-align: center; overflow-wrap: anywhere; }
 .peca-form__parell .desplegable { min-width: 0; }
+/* El nom ocupa tota la fila, damunt dels atributs */
+.peca-form__parell--nom { grid-column: 1 / -1; }
 
 .peca-form__descripcio { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
 .peca-form__descripcio .formulari__etiqueta { padding-left: 1.2rem; }

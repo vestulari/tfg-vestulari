@@ -2,6 +2,7 @@
 
 import { Hono, type Context } from 'hono'
 import {
+  avuiArreu,
   validaEntitatEditada,
   validaEntitatNova,
   validaPlantilla,
@@ -41,7 +42,7 @@ entitats.post('/', async (c) => {
   const cos = await imatges.llegeixAmbImatge(c, 'entitat')
   if (!cos.ok) return cos.resposta
 
-  const r = validaEntitatNova(cos.dades)
+  const r = validaEntitatNova(cos.dades, avuiArreu())
   if (!r.ok) return c.json({ error: r.error }, 400)
 
   const sql = c.get('sql')
@@ -64,7 +65,7 @@ entitats.patch('/:id', nomesAdmin, async (c) => {
   const cos = await imatges.llegeixAmbImatge(c, 'entitat')
   if (!cos.ok) return cos.resposta
 
-  const r = validaEntitatEditada(cos.dades)
+  const r = validaEntitatEditada(cos.dades, avuiArreu())
   if (!r.ok) return c.json({ error: r.error }, 400)
 
   const sql = c.get('sql')

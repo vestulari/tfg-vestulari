@@ -2,7 +2,7 @@
 // (EditaActuacio) i les persones que actuen (PersonesActuacio), tant per mirar com dins de l'esborrany.
 
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router-dom'
 import type { ActuacioDetallDto, EspectacleDetallDto } from '@tfg-vestulari/shared'
@@ -16,7 +16,7 @@ import { EsborranyActuacioLayout } from '@web/context/EsborranyActuacioContext'
 import ActuacioDetall from '@web/pages/ActuacioDetall'
 import EditaActuacio from '@web/pages/EditaActuacio'
 import PersonesActuacio from '@web/pages/PersonesActuacio'
-import { entitatDe, estatNavegacio, muntaPagina, ubicacio } from './ajudes'
+import { entitatDe, estatNavegacio, muntaPagina, provaRecarrega, tornaALAplicacio, ubicacio } from './ajudes'
 
 const espectacle: EspectacleDetallDto = {
   id: 3,
@@ -77,11 +77,21 @@ describe('ActuacioDetall', () => {
     expect(estatNavegacio().actuacio.id).toBe(7)
   })
 
+  it("sempre torna a demanar l'actuació, també en tornar a l'aplicació", async () => {
+    await provaRecarrega({
+      detall: vi.mocked(actuacioApi.detall),
+      munta: () => munta(undefined, { actuacio: actuacio() }),
+      passat: 'Festa Major',
+      fresc: { dada: actuacio({ nom: 'Festa Major 2025' }), titol: 'Festa Major 2025' },
+      noHiEs: 'Aquesta actuació no existeix.',
+    })
+  })
+
   it('sense escenes i sense ser administrador: al menú només hi ha descarregar el PDF', async () => {
     vi.mocked(entitatApi.detall).mockResolvedValue(entitatDe({ esAdministrador: false }))
     munta('/entitat/1/espectacles/3/actuacions/7', { actuacio: actuacio({ escenes: [] }) })
     expect(await screen.findByText('Aquesta actuació encara no té cap escena.')).toBeInTheDocument()
-    expect(actuacioApi.detall).not.toHaveBeenCalled()
+    expect(actuacioApi.detall).toHaveBeenCalledWith(1, 3, 7)
     await userEvent.click(screen.getByRole('button', { name: 'Més accions' }))
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Descarregar PDF'])
   })
@@ -193,6 +203,7 @@ describe('EditaActuacio', () => {
     vi.mocked(actuacioApi.crea).mockResolvedValue(actuacio({ id: 9 }))
     nova()
     const nom = await screen.findByLabelText("Nom de l'actuació")
+    expect(screen.getByRole('heading', { name: "Dades de l'actuació" })).toBeInTheDocument()
     expect(screen.getByText(/Encara no hi ha cap escena/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Torna enrere' })).toHaveAttribute('href', '/entitat/1/espectacles/3')
     expect(screen.getByRole('link', { name: 'Persones que actuen (0)' })).toHaveAttribute(
@@ -293,6 +304,25 @@ describe('EditaActuacio', () => {
 })
 
 describe('PersonesActuacio', () => {
+  it("des del detall, torna a demanar l'actuació en tornar a l'aplicació", async () => {
+    const patro = '/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId/persones'
+    const ruta = '/entitat/1/espectacles/3/actuacions/7/persones'
+    vi.mocked(actuacioApi.detall).mockResolvedValueOnce(actuacio({ persones: [{ perfilId: 12, nom: 'Bernat' }] }))
+    muntaPagina(<PersonesActuacio />, { patro, ruta, estat: { actuacio: actuacio() } })
+    expect(await screen.findByText('Bernat')).toBeInTheDocument()
+    // Si falla en tornar-hi, es continua veient el que hi havia
+    vi.mocked(actuacioApi.detall).mockRejectedValueOnce(new Error('xarxa'))
+    tornaALAplicacio()
+    await waitFor(() => expect(actuacioApi.detall).toHaveBeenCalledTimes(2))
+    await act(async () => {})
+    expect(screen.getByText('Bernat')).toBeInTheDocument()
+    // Si ja no hi és, es diu
+    vi.mocked(actuacioApi.detall).mockRejectedValueOnce(new ApiError(404, 'No'))
+    tornaALAplicacio()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Aquesta actuació no existeix.')
+    expect(screen.queryByText('Bernat')).toBeNull()
+  })
+
   it("des del detall només es miren (la passa el detall, o es demana)", async () => {
     const patro = '/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId/persones'
     const ruta = '/entitat/1/espectacles/3/actuacions/7/persones'

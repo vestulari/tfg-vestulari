@@ -13,7 +13,7 @@ import PerfilDetall from '@web/pages/PerfilDetall'
 import NouPerfil from '@web/pages/NouPerfil'
 import EditaPerfil from '@web/pages/EditaPerfil'
 import EditaPlantilla from '@web/pages/EditaPlantilla'
-import { entitatDe, estatNavegacio, muntaPagina, ubicacio } from './ajudes'
+import { entitatDe, estatNavegacio, muntaPagina, provaRecarrega, ubicacio } from './ajudes'
 
 const plantilla = [
   { id: 1, nom: 'Talla', tipus: 'string' as const },
@@ -113,10 +113,20 @@ describe('PerfilDetall', () => {
     expect(estatNavegacio().perfil.nom).toBe('Anna')
   })
 
-  it('amb el perfil passat no el demana; sense edat ni gènere, ratlles', async () => {
+  it("sempre torna a demanar el perfil, també en tornar a l'aplicació", async () => {
+    await provaRecarrega({
+      detall: vi.mocked(perfilApi.detall),
+      munta: () => munta('/entitat/1/perfils/5', { perfil: perfil() }),
+      passat: 'Anna',
+      fresc: { dada: perfil({ nom: 'Anna Puig' }), titol: 'Anna Puig' },
+      noHiEs: 'Aquest perfil no existeix o no el pots veure.',
+    })
+  })
+
+  it('amb el perfil passat, el mostra mentre el torna a demanar; sense edat ni gènere, ratlles', async () => {
     munta('/entitat/1/perfils/5', { perfil: perfil({ edat: null, genere: null }) })
     expect(await screen.findByRole('heading', { name: 'Anna' })).toBeInTheDocument()
-    expect(perfilApi.detall).not.toHaveBeenCalled()
+    expect(perfilApi.detall).toHaveBeenCalledWith(1, 5)
     expect(screen.getAllByRole('definition').map((d) => d.textContent)).toEqual(['—', '—'])
   })
 

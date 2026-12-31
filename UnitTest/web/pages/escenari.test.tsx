@@ -4,7 +4,7 @@
 // que es desa amb el Guardar de l'actuació.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router-dom'
 import { COMENTARI_MAX, type ActuacioDetallDto, type ComentariDto, type EspectacleDetallDto, type PecaResumDto, type PerfilDetallDto } from '@tfg-vestulari/shared'
@@ -18,7 +18,7 @@ import { vestuariApi } from '@web/adapters/api/VestuariApi'
 import { EsborranyActuacioLayout } from '@web/context/EsborranyActuacioContext'
 import EditaActuacio from '@web/pages/EditaActuacio'
 import EscenaActuacio from '@web/pages/EscenaActuacio'
-import { estatNavegacio, muntaPagina, ubicacio } from './ajudes'
+import { estatNavegacio, muntaPagina, tornaALAplicacio, ubicacio } from './ajudes'
 
 const espectacle: EspectacleDetallDto = {
   id: 3,
@@ -55,11 +55,26 @@ describe('EscenaActuacio, des del detall (només per mirar)', () => {
   const patro = '/entitat/:id/espectacles/:espectacleId/actuacions/:actuacioId/escenes/:escenaId'
   const munta = (estat?: unknown, ruta = '/entitat/1/espectacles/3/actuacions/7/escenes/1') => muntaPagina(<EscenaActuacio />, { patro, ruta, estat })
 
+  it("torna a demanar l'actuació en tornar a l'aplicació; si falla, es continua veient", async () => {
+    vi.mocked(actuacioApi.detall).mockResolvedValueOnce(actuacio({ nom: 'Festa Major 2025' }))
+    munta({ actuacio: actuacio() })
+    expect(await screen.findByText('Festa Major 2025')).toBeInTheDocument()
+    vi.mocked(actuacioApi.detall).mockRejectedValueOnce(new Error('xarxa'))
+    tornaALAplicacio()
+    await waitFor(() => expect(actuacioApi.detall).toHaveBeenCalledTimes(2))
+    await act(async () => {})
+    expect(screen.getByRole('heading', { name: 'Jota' })).toBeInTheDocument()
+    vi.mocked(actuacioApi.detall).mockRejectedValueOnce(new ApiError(404, 'No'))
+    tornaALAplicacio()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Jota' })).toBeNull()
+  })
+
   it("amb l'actuació que passa el detall: l'escenari sense poder-lo tocar, i la fletxa hi torna", async () => {
     munta({ actuacio: actuacio() })
     expect(await screen.findByRole('heading', { name: 'Jota' })).toBeInTheDocument()
     expect(screen.getByText('Festa Major')).toBeInTheDocument()
-    expect(actuacioApi.detall).not.toHaveBeenCalled()
+    expect(actuacioApi.detall).toHaveBeenCalledWith(1, 3, 7)
     expect(principal().getByRole('group', { name: /Escenari/ })).toHaveTextContent('Lioba')
     // L'única cosa que es pot clicar és la Lioba (per veure el seu vestuari)
     expect(principal().getAllByRole('button').map((b) => b.textContent)).toEqual(['Lioba'])
@@ -617,6 +632,34 @@ describe('els comentaris del figurí', () => {
 
     await userEvent.click(screen.getByRole('link', { name: 'Torna enrere' }))
     expect(estatNavegacio().actuacio.escenes[0].posicions.map((p: { comentaris: number }) => p.comentaris)).toEqual([3, 0])
+  })
+
+  it("es tornen a demanar cada 30 segons (si l'aplicació es veu) i en tornar-hi; si llavors falla, es continuen veient", async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    vi.mocked(comentariApi.llista).mockResolvedValueOnce([inicials[0]])
+    await obre()
+    expect(await screen.findByText('La faixa va per sobre del gipó')).toBeInTheDocument()
+
+    // Als 30 segons, surt el que ha escrit algú altre mentrestant
+    vi.mocked(comentariApi.llista).mockResolvedValueOnce(inicials)
+    act(() => vi.advanceTimersByTime(30_000))
+    expect(await screen.findByText('I el mocador?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Comentaris (3)' })).toBeInTheDocument()
+
+    // Amb l'aplicació amagada no es demana res
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    act(() => vi.advanceTimersByTime(30_000))
+    expect(comentariApi.llista).toHaveBeenCalledTimes(2)
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+
+    // En tornar-hi es demanen; si falla, es continua veient la llista
+    vi.mocked(comentariApi.llista).mockRejectedValueOnce(new Error('xarxa'))
+    tornaALAplicacio()
+    await waitFor(() => expect(comentariApi.llista).toHaveBeenCalledTimes(3))
+    await act(async () => {})
+    expect(screen.getByText('I el mocador?')).toBeInTheDocument()
+    expect(screen.queryByText("No s'han pogut carregar els comentaris.")).toBeNull()
+    vi.useRealTimers()
   })
 
   it('sense comentaris, ho diu; escriure-ne un el publica i buida el camp', async () => {

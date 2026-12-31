@@ -14,7 +14,7 @@ import DialegTria from "../components/DialegTria";
 import { useEntitat } from "../context/EntitatContext";
 import { coincideix } from "../lib/cerca";
 import { dataCurta, textEstrena } from "../lib/dates";
-import { useDadaPassada } from "../lib/navegacio";
+import { useDadaPassada, useRefresc } from "../lib/navegacio";
 import "./EspectacleDetall.css";
 
 type Estat =
@@ -25,7 +25,8 @@ type Estat =
 
 type Vista = "actuacions" | "escenes";
 
-// L'espectacle només es demana a l'API si la pantalla anterior no l'ha passat (per exemple, en tornar d'editar-lo).
+// L'espectacle sempre es demana a l'API, també en tornar a l'aplicació; mentrestant es veu el que ha passat la
+// pantalla anterior, si n'hi ha (per exemple, en tornar d'editar-lo).
 // Amb les actuacions surten el cercador i el botó de crear-ne una; amb les escenes, no.
 // Eliminar es confirma abans, perquè s'esborren també les escenes i les actuacions.
 export default function EspectacleDetall() {
@@ -34,6 +35,7 @@ export default function EspectacleDetall() {
   const { espectacleId } = useParams();
   const id = Number(espectacleId);
   const esAdmin = entitat.perfil.esAdministrador;
+  const refresc = useRefresc();
   const passat = useDadaPassada<EspectacleDetallDto>("espectacle", id);
 
   const [estat, setEstat] = useState<Estat>(passat ? { tipus: "ok", espectacle: passat } : { tipus: "carregant" });
@@ -66,18 +68,15 @@ export default function EspectacleDetall() {
     };
   }, [menuNova]);
 
-  // Demana l'espectacle, si no l'ha passat la pantalla anterior
+  // Demana l'espectacle (en entrar i cada cop que es torna a l'aplicació)
   useEffect(() => {
-    if (passat) {
-      setEstat({ tipus: "ok", espectacle: passat });
-      return;
-    }
     if (!Number.isInteger(id) || id <= 0) {
       setEstat({ tipus: "no_disponible" });
       return;
     }
     let cancelat = false;
-    setEstat({ tipus: "carregant" });
+    // Mentre arriba, es continua veient el que ja hi havia (al principi, el que ha passat la pantalla anterior)
+    setEstat((ara) => (ara.tipus === "ok" ? ara : { tipus: "carregant" }));
     espectacleApi
       .detall(entitat.id, id)
       .then((espectacle) => {
@@ -85,13 +84,16 @@ export default function EspectacleDetall() {
       })
       .catch((e) => {
         if (cancelat) return;
-        setEstat(e instanceof ApiError && e.status === 404 ? { tipus: "no_disponible" } : { tipus: "error" });
+        // Si ja no hi és, es diu; si és un altre error i ja hi havia dades, es continuen veient
+        setEstat((ara) =>
+          e instanceof ApiError && e.status === 404 ? { tipus: "no_disponible" } : ara.tipus === "ok" ? ara : { tipus: "error" }
+        );
       });
     return () => {
       cancelat = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entitat.id, id]);
+  }, [entitat.id, id, refresc]);
 
   // El menú es tanca en clicar fora o amb Escape
   useEffect(() => {

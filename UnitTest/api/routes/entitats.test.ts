@@ -53,6 +53,18 @@ describe('POST /entitats', () => {
     vi.mocked(imatges.aplicaCanvi).mockResolvedValue('avís')
     expect((await crida('POST', '/entitats', novaEntitat)).json).toEqual({ id: 7, avis: 'avís' })
   })
+  it("accepta el dia d'avui encara que en UTC sigui el dia d'abans", async () => {
+    // Les 00:30 de l'1 de gener aquí són les 23:30 del 31 de desembre en UTC (l'hora del servidor)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 31, 23, 30)))
+    vi.mocked(entitatRepo.crea).mockResolvedValue(7)
+    const avui = { anyCreacio: 2027, mesCreacio: 1, diaCreacio: 1 }
+    expect((await crida('POST', '/entitats', { ...novaEntitat, ...avui })).estat).toBe(201)
+    expect((await crida('PATCH', '/entitats/1', { nom: 'X', ...avui })).estat).not.toBe(400)
+    // Demà sí que és futur
+    expect(await crida('POST', '/entitats', { ...novaEntitat, ...avui, diaCreacio: 2 })).toMatchObject({ estat: 400, json: { error: 'La data no pot ser futura.' } })
+    vi.useRealTimers()
+  })
   it('errors del cos i de la validació', async () => {
     expect((await crida('POST', '/entitats', '{x')).estat).toBe(400)
     expect(await crida('POST', '/entitats', { ...novaEntitat, nom: '' })).toMatchObject({ estat: 400, json: { error: "El nom de l'entitat és obligatori." } })

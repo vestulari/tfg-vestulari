@@ -1,5 +1,5 @@
-// Formulari d'un tipus de peça: el nom i els atributs que tindran les peces d'aquest tipus.
-// Serveix tant per crear-lo com per editar-lo.
+// Formulari d'un tipus de peça, amb el títol "Dades del tipus de peça": el nom i els atributs que tindran les peces
+// d'aquest tipus. Serveix tant per crear-lo com per editar-lo.
 
 import { useState, type FormEvent } from "react";
 import {
@@ -92,19 +92,24 @@ export default function TipusPecaForm({
 
   return (
     <form className="formulari" onSubmit={envia} noValidate>
-      <input
-        className="tipus-form__nom"
-        type="text"
-        autoComplete="off"
-        placeholder="Insereix nom del tipus de peça"
-        aria-label="Nom del tipus de peça"
-        value={nom}
-        maxLength={TIPUS_PECA_NOM_MAX}
-        onChange={(e) => {
-          onCanviNom(e.target.value);
-          setError(null);
-        }}
-      />
+      <h1 className="tipus-form__titol">Dades del tipus de peça</h1>
+
+      <div className="tipus-form__nom">
+        <label className="formulari__etiqueta" htmlFor="tipus-nom">Nom del tipus de peça</label>
+        <input
+          id="tipus-nom"
+          className="formulari__input"
+          type="text"
+          autoComplete="off"
+          placeholder="Escriu aquí el nom…"
+          value={nom}
+          maxLength={TIPUS_PECA_NOM_MAX}
+          onChange={(e) => {
+            onCanviNom(e.target.value);
+            setError(null);
+          }}
+        />
+      </div>
 
       <ul className="plantilla__atributs">
         {atributs.map((a, i) => (

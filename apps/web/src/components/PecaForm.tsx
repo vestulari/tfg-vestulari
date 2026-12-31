@@ -1,5 +1,5 @@
-// Formulari d'una peça de roba: el nom, el tipus de peça, els valors dels atributs del tipus,
-// la descripció i la foto. Serveix tant per inserir-la com per editar-la.
+// Formulari d'una peça de roba, amb el títol "Dades de la peça": el nom, el tipus de peça, els valors dels
+// atributs del tipus, la descripció i la foto. Serveix tant per inserir-la com per editar-la.
 // Als atributs de color, la primera opció del desplegable és "Afegir color", que obre DialegColorNou.
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -136,19 +136,24 @@ export default function PecaForm({
   return (
     <>
     <form className="formulari peca-form" onSubmit={envia} noValidate>
-      <input
-        className="peca-form__nom"
-        type="text"
-        autoComplete="off"
-        placeholder="Insereix el nom de la peça"
-        aria-label="Nom de la peça"
-        value={dades.nom}
-        maxLength={PECA_NOM_MAX}
-        onChange={(e) => canvia({ nom: e.target.value })}
-      />
+      <h1 className="peca-form__titol">Dades de la peça</h1>
 
       <div className="peca-form__cos">
         <div className="peca-form__camps">
+          <div className="peca-form__parell peca-form__parell--nom">
+            <label className="formulari__etiqueta" htmlFor="peca-nom">Nom de la peça</label>
+            <input
+              id="peca-nom"
+              className="formulari__input"
+              type="text"
+              autoComplete="off"
+              placeholder="Escriu aquí el nom…"
+              value={dades.nom}
+              maxLength={PECA_NOM_MAX}
+              onChange={(e) => canvia({ nom: e.target.value })}
+            />
+          </div>
+
           <div className="peca-form__parell">
             <label className="formulari__etiqueta" htmlFor="peca-tipus">Tipus de peça</label>
             <Desplegable

@@ -1,7 +1,8 @@
 // Els "catàlegs" de l'entitat: la plantilla de perfil, els tipus de peça (amb els atributs) i la paleta de colors.
 // Gairebé no canvien i els fan servir moltes pantalles, així que es demanen a l'API un sol cop per entitat
 // (la primera vegada que una pantalla els necessita) i es guarden aquí. Quan un administrador els desa,
-// la pantalla actualitza el catàleg amb la resposta de l'API, i no cal tornar-lo a demanar.
+// la pantalla actualitza el catàleg amb la resposta de l'API, i no cal tornar-lo a demanar. En tornar a
+// l'aplicació, es tornen a demanar els que ja s'havien carregat, per si algú altre els ha canviat.
 
 import {
   createContext,
@@ -16,6 +17,7 @@ import {
 import type { AtributDto, ColorDto, TipusPecaDto } from "@tfg-vestulari/shared";
 import { entitatApi } from "../adapters/api/EntitatApi";
 import { vestuariApi } from "../adapters/api/VestuariApi";
+import { useRefresc } from "../lib/navegacio";
 
 type Catalegs = {
   plantilla: AtributDto[];
@@ -42,11 +44,13 @@ type Valor = {
 const CatalegsContext = createContext<Valor | null>(null);
 
 // Guarda els catàlegs d'una entitat. S'ha de posar amb key={entitat.id}, perquè en canviar d'entitat comenci buit.
-// Si dues pantalles demanen el mateix catàleg alhora, només es fa una crida.
+// Si dues pantalles demanen el mateix catàleg alhora, només es fa una crida. Si falla una recàrrega d'un catàleg
+// que ja hi era, es continua fent servir el que hi havia.
 export function CatalegsProvider({ entitatId, children }: { entitatId: number; children: ReactNode }) {
   const [dades, setDades] = useState<Partial<Catalegs>>({});
   const [errors, setErrors] = useState<Partial<Record<Clau, boolean>>>({});
   const enCurs = useRef(new Set<Clau>());
+  const carregats = useRef(new Set<Clau>());
 
   const demana = useCallback(
     (clau: Clau) => {
@@ -54,15 +58,24 @@ export function CatalegsProvider({ entitatId, children }: { entitatId: number; c
       enCurs.current.add(clau);
       setErrors((e) => ({ ...e, [clau]: false }));
       carregadors[clau](entitatId)
-        .then((v) => setDades((d) => ({ ...d, [clau]: v })))
+        .then((v) => {
+          carregats.current.add(clau);
+          setDades((d) => ({ ...d, [clau]: v }));
+        })
         .catch((e) => {
           console.error(`Error carregant el catàleg ${clau}`, e);
-          setErrors((er) => ({ ...er, [clau]: true }));
+          if (!carregats.current.has(clau)) setErrors((er) => ({ ...er, [clau]: true }));
         })
         .finally(() => enCurs.current.delete(clau));
     },
     [entitatId]
   );
+
+  // En tornar a l'aplicació, torna a demanar els catàlegs que ja s'havien carregat
+  const refresc = useRefresc();
+  useEffect(() => {
+    if (refresc > 0) carregats.current.forEach((clau) => demana(clau));
+  }, [refresc, demana]);
 
   const posa = useCallback<Valor["posa"]>((clau, canvi) => {
     setDades((d) => ({ ...d, [clau]: canvi(d[clau]) }));

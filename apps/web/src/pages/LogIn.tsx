@@ -1,8 +1,9 @@
-// Pantalla d'inici de sessió i de registre.
+// Pantalla d'inici de sessió i de registre. Si s'hi arriba perquè la sessió ha caducat, ho diu.
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, type Location } from "react-router-dom";
 import { isAuthRetryableFetchError, type AuthError } from "@supabase/supabase-js";
+import { MARCA_SESSIO_CADUCADA, SESSIO_CADUCADA } from "../adapters/api/ApiClient";
 import { useAuth } from "../auth/AuthProvider";
 import { supabase } from "../lib/supabase";
 import { errorNom, NOM_MAX } from "@tfg-vestulari/shared";
@@ -61,7 +62,12 @@ export default function LogIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  // Si s'hi arriba perquè la sessió ha caducat (ho marca el client de l'API), s'explica
+  const [info, setInfo] = useState<string | null>(() =>
+    sessionStorage.getItem(MARCA_SESSIO_CADUCADA) ? SESSIO_CADUCADA : null
+  );
+  // La marca només s'ha de veure un cop
+  useEffect(() => sessionStorage.removeItem(MARCA_SESSIO_CADUCADA), []);
   const [submitting, setSubmitting] = useState(false);
   const location = useLocation();
 

@@ -107,7 +107,15 @@ function errorDataParcial(
   return null
 }
 
-// Només l'any és obligatori. El dia exigeix el mes. No pot ser una data futura.
+// El dia d'avui a la zona horària que va més avançada del món (UTC+14), com a data local. El servidor el fa
+// servir per dir si una data és futura: així el dia d'avui sempre és vàlid, sigui quina sigui l'hora de qui
+// l'envia (el servidor compta en UTC, i a les 00:30 d'aquí, en UTC encara és el dia d'abans).
+export function avuiArreu(ara: Date = new Date()): Date {
+  const mesAvancat = new Date(ara.getTime() + 14 * 60 * 60 * 1000)
+  return new Date(mesAvancat.getUTCFullYear(), mesAvancat.getUTCMonth(), mesAvancat.getUTCDate())
+}
+
+// Només l'any és obligatori. El dia exigeix el mes. No pot ser una data futura (avui sí que val).
 export function errorDataCreacio(
   any: number | null,
   mes: number | null,
